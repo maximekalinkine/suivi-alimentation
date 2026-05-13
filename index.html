@@ -1,0 +1,2243 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mon Journal Alimentaire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ============== THEME : CARNET DE NOTES PAPIER ============== */
+:root{
+  /* papier */
+  --paper:#efe6ce;
+  --paper-warm:#fbf5e3;
+  --paper-bright:#fffaea;
+  --edge:#cdbb8f;
+  --edge-soft:#dfd2ac;
+  --rule:rgba(80,60,30,.075);
+  --paper-shadow:rgba(70,50,20,.18);
+
+  /* encres */
+  --ink:#2c241a;
+  --ink-soft:#5a4c38;
+  --ink-faint:#8a7c66;
+  --pencil:#b3a37f;
+
+  --ink-red:#b53224;
+  --ink-blue:#2c4870;
+  --ink-green:#3d7a5a;
+  --ink-purple:#7a5298;
+  --ink-orange:#c97a25;
+
+  /* surligneurs */
+  --highlight:#fff19a;
+  --highlight-soft:#fff5b8;
+
+  /* macros (encres / marqueurs) */
+  --kcal:#c97a25;
+  --prot:#3d7a5a;
+  --gluc:#2c4870;
+  --lip:#b53224;
+  --fib:#7a5298;
+
+  --danger:#b53224;
+  --warn:#c97a25;
+  --ok:#3d7a5a;
+  --accent:#2c4870;
+  --accent-2:#1d3454;
+  --accent-soft:rgba(44,72,112,.1);
+
+  --shadow-page:0 1px 0 rgba(255,255,255,.55) inset,
+                0 6px 18px -8px var(--paper-shadow),
+                0 2px 5px -2px rgba(0,0,0,.08);
+  --shadow-lg:0 24px 60px -18px rgba(50,30,10,.4),
+              0 6px 16px -6px rgba(50,30,10,.18);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{
+  color:var(--ink);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  min-height:100vh;
+  font-size:14px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+body{
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 0.20 0 0 0 0 0.16 0 0 0 0 0.10 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(transparent 0, transparent 31px, var(--rule) 31px, var(--rule) 32px),
+    var(--paper);
+  background-attachment:fixed;
+}
+button,input,select{font-family:inherit;color:inherit;}
+button{cursor:pointer;border:none;background:none;}
+
+/* ============== HEADER ============== */
+.header{
+  background:rgba(239,230,206,.92);
+  backdrop-filter:saturate(140%) blur(8px);
+  -webkit-backdrop-filter:saturate(140%) blur(8px);
+  border-bottom:1px solid var(--edge-soft);
+  padding:14px 18px 0;
+  position:sticky;top:0;z-index:20;
+}
+.header-inner{max-width:820px;margin:0 auto;}
+.header-top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px;gap:12px;}
+h1{
+  font-family:'Caveat',cursive;
+  font-size:34px;font-weight:600;
+  letter-spacing:-.005em;color:var(--ink);
+  line-height:1;
+}
+.status{
+  font-family:'Caveat',cursive;
+  font-size:17px;color:var(--ink-faint);
+  display:flex;align-items:center;gap:6px;transition:color .3s;
+  white-space:nowrap;
+}
+.status::before{
+  content:'';width:6px;height:6px;border-radius:50%;
+  background:currentColor;opacity:.55;
+}
+.tabs{display:flex;gap:2px;margin-top:8px;}
+.tab-btn{
+  flex:1;padding:8px 6px 12px;position:relative;
+  font-family:'Caveat',cursive;
+  font-size:22px;font-weight:500;
+  color:var(--ink-faint);
+  transition:color .15s;letter-spacing:0;line-height:1.1;
+}
+.tab-btn:hover:not(.active){color:var(--ink-soft);}
+.tab-btn.active{
+  color:var(--ink);font-weight:600;
+  background:linear-gradient(180deg,
+    transparent 0%, transparent 48%,
+    var(--highlight) 48%, var(--highlight) 82%,
+    transparent 82%, transparent 100%);
+}
+
+/* ============== PAGE ============== */
+.page{max-width:820px;margin:0 auto;padding:26px 18px 60px;transition:opacity .18s ease,transform .18s ease;}
+.page.fading{opacity:0;transform:translateY(6px);}
+
+/* ============== CARDS ============== */
+.card{
+  background:var(--paper-warm);
+  border:1px solid var(--edge);
+  border-radius:3px;
+  padding:18px 22px 18px 42px;
+  margin-bottom:20px;
+  position:relative;
+  box-shadow:var(--shadow-page);
+}
+.card::before{
+  content:'';position:absolute;
+  left:30px;top:12px;bottom:12px;
+  width:1.2px;
+  background:rgba(181,50,36,.5);
+}
+.card-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap;}
+.label{
+  font-family:'Caveat',cursive;
+  font-size:22px;letter-spacing:0;text-transform:none;
+  color:var(--ink);font-weight:600;
+}
+
+/* ============== GOALS BARS ============== */
+.bar-wrap{margin-bottom:14px;}
+.bar-wrap:last-child{margin-bottom:0;}
+.bar-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;}
+.bar-name{
+  font-family:'Caveat',cursive;
+  font-size:18px;color:var(--ink-soft);font-weight:500;
+}
+.bar-nums{font-size:11px;font-family:'JetBrains Mono',monospace;font-weight:500;color:var(--ink-faint);}
+.bar-track{
+  height:9px;background:rgba(80,60,30,.07);
+  border:1px solid rgba(80,60,30,.13);
+  border-radius:2px;overflow:hidden;
+}
+.bar-fill{height:100%;border-radius:0;transition:width .6s cubic-bezier(.22,1,.36,1);}
+
+/* ============== BUTTONS ============== */
+.btn{
+  padding:5px 14px;border-radius:999px;
+  font-family:'Caveat',cursive;
+  font-size:16px;font-weight:500;
+  border:1.5px solid var(--ink-soft);
+  color:var(--ink);background:transparent;
+  transition:all .15s;
+  display:inline-flex;align-items:center;gap:6px;
+  line-height:1.3;
+}
+.btn:hover{
+  background:var(--paper-bright);
+  border-color:var(--ink);transform:translateY(-1px);
+}
+.btn-primary{
+  background:var(--ink);color:var(--paper-bright);
+  border-color:var(--ink);padding:8px 18px;
+}
+.btn-primary:hover{background:#1a140f;color:var(--paper-bright);border-color:#1a140f;transform:translateY(-1px);}
+
+/* ============== INPUT CONTROLS ============== */
+.input-controls{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+.chip{
+  padding:3px 14px;border-radius:999px;
+  font-family:'Caveat',cursive;
+  font-size:18px;font-weight:500;
+  border:1.5px solid var(--ink-soft);
+  color:var(--ink-soft);background:transparent;
+  transition:all .15s;line-height:1.3;
+}
+.chip:hover{color:var(--ink);border-color:var(--ink);}
+.chip.active{background:var(--ink);color:var(--paper-bright);border-color:var(--ink);}
+.input-row{display:flex;gap:12px;align-items:flex-end;}
+.food-input{
+  flex:1;background:transparent;
+  border:none;border-bottom:2px solid var(--ink);
+  border-radius:0;padding:9px 2px;
+  color:var(--ink);font-family:'Inter',sans-serif;
+  font-size:15px;outline:none;transition:all .18s;
+}
+.food-input:focus{
+  border-bottom-color:var(--ink-red);
+  background:linear-gradient(180deg, transparent 80%, rgba(255,241,154,.35) 80%);
+}
+.food-input::placeholder{color:var(--pencil);font-style:italic;}
+.add-btn{
+  background:var(--ink);color:var(--paper-bright);
+  border-radius:50%;
+  width:46px;height:46px;min-width:46px;padding:0;
+  font-size:26px;line-height:1;
+  font-family:'Caveat',cursive;font-weight:500;
+  transition:all .15s;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 6px -2px rgba(40,30,10,.4);
+}
+.add-btn:hover{background:#1a140f;transform:translateY(-2px) rotate(-4deg);}
+.add-btn:active{transform:translateY(0);}
+.add-btn:disabled{background:var(--pencil);color:var(--paper-warm);cursor:not-allowed;transform:none;box-shadow:none;}
+.hint{font-size:12.5px;color:var(--ink-faint);margin-top:14px;line-height:1.55;font-style:italic;}
+.hint kbd{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  background:var(--paper-bright);padding:1px 5px;border-radius:3px;
+  color:var(--ink);border:1px solid var(--edge-soft);font-style:normal;
+}
+
+/* ============== PREVIEW PANEL ============== */
+#preview:not(:empty){
+  display:block;
+  margin-top:14px;
+  background:var(--paper-bright);
+  border:1px dashed var(--edge);
+  border-radius:3px;overflow:hidden;
+  animation:slideDown .25s cubic-bezier(.22,1,.36,1);
+  position:relative;
+}
+@keyframes slideDown{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
+.preview-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:9px 14px;
+  background:rgba(255,241,154,.25);
+  border-bottom:1px dashed var(--edge);
+}
+.preview-title{
+  font-family:'Caveat',cursive;
+  font-size:19px;font-weight:600;letter-spacing:0;
+  text-transform:none;color:var(--ink);
+}
+.preview-tot{
+  font-size:13px;font-family:'JetBrains Mono',monospace;color:var(--ink);font-weight:500;
+}
+.preview-tot strong{
+  color:var(--ink);font-weight:700;
+  background:linear-gradient(180deg, transparent 55%, var(--highlight) 55%);
+  padding:0 4px;
+}
+.preview-body{padding:6px 8px;max-height:280px;overflow-y:auto;}
+.preview-body::-webkit-scrollbar{width:6px;}
+.preview-body::-webkit-scrollbar-thumb{background:var(--edge);border-radius:4px;}
+.preview-item{
+  display:flex;align-items:center;gap:10px;
+  padding:7px 10px;border-radius:3px;transition:background .15s;
+}
+.preview-item:hover{background:rgba(255,241,154,.2);}
+.preview-item.unmatched{opacity:.9;}
+.preview-ico{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--ink-green);flex-shrink:0;margin:0 6px;
+}
+.preview-ico.warn{
+  width:22px;height:22px;border-radius:50%;
+  background:transparent;color:var(--ink-red);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:700;margin:0;
+  font-family:'Caveat',cursive;
+  border:1.5px solid var(--ink-red);
+}
+.preview-info{flex:1;min-width:0;}
+.preview-name{
+  font-size:14px;color:var(--ink);font-weight:500;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.preview-name .qty{color:var(--ink-faint);font-weight:400;font-size:12.5px;}
+.preview-name .matched{color:var(--ink);}
+.preview-macros{
+  font-size:10.5px;font-family:'JetBrains Mono',monospace;
+  color:var(--ink-faint);margin-top:2px;
+  display:flex;gap:9px;flex-wrap:wrap;
+}
+.preview-macros span{display:inline-flex;gap:3px;}
+.preview-kcal{
+  font-family:'JetBrains Mono',monospace;font-size:12.5px;
+  font-weight:700;color:var(--kcal);flex-shrink:0;
+}
+.preview-warn{
+  margin:6px 10px 8px;padding:8px 12px;
+  background:rgba(181,50,36,.06);
+  border-left:3px solid var(--ink-red);
+  border-radius:0 3px 3px 0;
+  font-family:'Caveat',cursive;
+  font-size:16px;color:var(--ink-red);
+}
+
+/* ============== ENTRY LIST ============== */
+.day-group{margin-bottom:26px;}
+.day-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:10px;padding:0 4px;gap:10px;
+}
+.day-label{
+  font-family:'Caveat',cursive;
+  font-size:21px;letter-spacing:0;text-transform:lowercase;
+  color:var(--ink);font-weight:600;
+}
+.day-label::first-letter{text-transform:uppercase;}
+.entry{
+  background:var(--paper-bright);
+  border:1px solid var(--edge-soft);
+  border-radius:2px;margin-bottom:10px;
+  overflow:hidden;transition:all .18s;
+  position:relative;
+  box-shadow:0 1px 3px -1px rgba(70,50,20,.12);
+}
+.entry:nth-child(odd){transform:rotate(-0.18deg);}
+.entry:nth-child(even){transform:rotate(0.22deg);}
+.entry:hover{
+  border-color:var(--ink-soft);
+  box-shadow:0 6px 14px -4px rgba(70,50,20,.22);
+  transform:rotate(0);
+}
+.entry-top{padding:12px 14px;display:flex;align-items:flex-start;gap:10px;}
+.entry-info{flex:1;min-width:0;}
+.entry-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:5px;}
+.tag{
+  font-family:'Caveat',cursive;
+  font-size:17px;color:var(--ink);
+  background:rgba(255,241,154,.55);
+  padding:0 7px;border-radius:2px;font-weight:500;
+  border:1px dashed rgba(80,60,30,.18);
+  line-height:1.25;
+}
+.etime{font-size:11px;color:var(--pencil);font-family:'JetBrains Mono',monospace;}
+.kcal-btn{
+  font-family:'Caveat',cursive;
+  font-size:15px;color:var(--ink);font-weight:600;
+  background:linear-gradient(180deg, transparent 55%, var(--highlight) 55%);
+  border:none;padding:0 5px;
+  transition:all .15s;line-height:1.3;
+}
+.kcal-btn:hover{background:linear-gradient(180deg, transparent 55%, #ffe566 55%);}
+.food-text{font-size:14px;color:var(--ink-soft);line-height:1.55;}
+.del-btn{
+  color:var(--pencil);font-size:24px;line-height:.8;
+  padding:0 6px;border-radius:50%;flex-shrink:0;
+  transition:all .15s;font-family:'Caveat',cursive;
+}
+.del-btn:hover{color:var(--ink-red);background:rgba(181,50,36,.08);transform:rotate(15deg);}
+.nutri-panel{max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.22,1,.36,1);}
+.nutri-panel.open{max-height:600px;}
+@media (hover:hover) and (pointer:fine){
+  .entry:hover .nutri-panel{max-height:600px;}
+}
+.nutri-inner{
+  border-top:1px dashed var(--edge);
+  padding:12px 14px;background:rgba(255,241,154,.18);
+}
+.ib-list{
+  display:flex;flex-direction:column;
+  margin-bottom:14px;
+}
+.ib-row{
+  display:flex;align-items:center;gap:10px;
+  padding:7px 8px;
+  border-bottom:1px dashed rgba(80,60,30,.18);
+}
+.ib-row:last-child{border-bottom:none;}
+.ib-info{flex:1;min-width:0;}
+.ib-name{
+  font-family:'Caveat',cursive;
+  font-size:17px;font-weight:600;color:var(--ink);
+  line-height:1.1;
+}
+.ib-qty{
+  font-family:'JetBrains Mono',monospace;
+  font-size:10.5px;color:var(--ink-faint);margin-top:1px;
+}
+.ib-macros{
+  font-size:10.5px;font-family:'JetBrains Mono',monospace;
+  color:var(--ink-faint);
+  display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;
+  min-width:0;
+}
+.ib-kcal{
+  font-family:'JetBrains Mono',monospace;
+  font-weight:700;color:var(--ink);font-size:14px;
+  background:linear-gradient(180deg, transparent 55%, var(--highlight) 55%);
+  padding:0 5px;min-width:62px;text-align:right;flex-shrink:0;
+}
+.ib-kcal span{font-weight:500;font-size:9.5px;margin-left:3px;color:var(--ink-soft);}
+.ib-unmatched{opacity:.85;}
+.ib-unmatched .ib-name{color:var(--ink-faint);font-style:italic;font-weight:500;}
+.ib-warn{
+  font-family:'Caveat',cursive;
+  font-size:14px;color:var(--ink-red);font-style:italic;
+}
+.ib-total-label{
+  font-family:'Caveat',cursive;
+  font-size:14px;color:var(--ink-faint);
+  margin-bottom:6px;letter-spacing:0;
+}
+.nutri-note{
+  font-family:'Caveat',cursive;
+  font-size:16px;color:var(--ink-soft);margin-top:10px;
+  font-style:italic;
+}
+@media (max-width:520px){
+  .ib-macros{font-size:10px;gap:6px;}
+  .ib-row{gap:8px;padding:7px 4px;}
+}
+
+/* ============== BADGES ============== */
+.badges{display:flex;gap:6px;flex-wrap:wrap;}
+.badge{
+  display:flex;flex-direction:column;align-items:center;
+  background:var(--paper-warm);
+  border:1px solid var(--edge-soft);
+  border-radius:3px;
+  padding:6px 11px;min-width:64px;
+}
+.badge-val{font-size:14px;font-weight:700;font-family:'JetBrains Mono',monospace;}
+.badge-lbl{
+  font-family:'Caveat',cursive;
+  font-size:14px;color:var(--ink-faint);margin-top:0;
+  letter-spacing:0;text-transform:lowercase;font-weight:500;
+}
+.badge.sm{padding:4px 8px;min-width:54px;}
+.badge.sm .badge-val{font-size:12px;}
+.badge.sm .badge-lbl{font-size:12px;}
+
+/* ============== EMPTY ============== */
+.empty{text-align:center;padding:54px 0;color:var(--ink-faint);}
+.empty p{font-family:'Caveat',cursive;font-size:22px;}
+
+/* ============== CLEAR BUTTON ============== */
+.clear-btn{
+  display:block;margin:26px auto 0;
+  background:transparent;
+  border:1.5px dashed var(--pencil);
+  color:var(--ink-faint);
+  font-family:'Caveat',cursive;font-size:17px;
+  border-radius:999px;
+  padding:4px 22px;font-weight:500;transition:all .15s;
+}
+.clear-btn:hover{color:var(--ink-red);border-color:var(--ink-red);border-style:solid;background:rgba(181,50,36,.06);}
+
+/* ============== MODAL ============== */
+.modal{
+  display:none;position:fixed;inset:0;
+  background:rgba(60,40,20,.45);
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  z-index:100;align-items:center;justify-content:center;
+  animation:fadeIn .2s;padding:18px;
+}
+.modal.open{display:flex;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.modal-box{
+  background:var(--paper-warm);
+  border:1px solid var(--edge);
+  border-radius:3px;
+  padding:26px 30px 24px 44px;
+  width:410px;max-width:100%;
+  position:relative;
+  box-shadow:var(--shadow-lg);
+}
+.modal-box::before{
+  content:'';position:absolute;
+  left:32px;top:16px;bottom:16px;
+  width:1.2px;background:rgba(181,50,36,.45);
+}
+.modal-box h2{
+  font-family:'Caveat',cursive;
+  font-size:32px;font-weight:600;margin-bottom:0;color:var(--ink);
+  line-height:1;
+}
+.modal-box p.modal-sub{
+  font-family:'Caveat',cursive;
+  font-size:17px;color:var(--ink-faint);margin-bottom:18px;
+  font-style:italic;line-height:1.25;
+}
+.field{margin-bottom:14px;}
+.field label{
+  font-family:'Caveat',cursive;
+  display:block;font-size:17px;color:var(--ink-soft);
+  margin-bottom:2px;letter-spacing:0;font-weight:500;
+}
+.field input{
+  width:100%;background:transparent;
+  border:none;border-bottom:1.5px solid var(--ink-soft);
+  border-radius:0;padding:5px 2px;
+  color:var(--ink);font-size:15px;outline:none;
+  transition:all .15s;font-family:'JetBrains Mono',monospace;
+}
+.field input:focus{border-bottom-color:var(--ink-red);background:linear-gradient(180deg,transparent 80%,rgba(255,241,154,.35) 80%);}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.field select{
+  width:100%;background:transparent;
+  border:none;border-bottom:1.5px solid var(--ink-soft);
+  border-radius:0;padding:5px 24px 5px 2px;
+  color:var(--ink);font-size:15px;outline:none;
+  transition:all .15s;font-family:'Inter',sans-serif;cursor:pointer;
+  appearance:none;-webkit-appearance:none;-moz-appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--ink-soft) 50%),linear-gradient(135deg,var(--ink-soft) 50%,transparent 50%);
+  background-position:calc(100% - 10px) 60%,calc(100% - 5px) 60%;
+  background-size:5px 5px,5px 5px;
+  background-repeat:no-repeat;
+}
+.field select:focus{border-bottom-color:var(--ink-red);}
+.profile-preview{
+  margin-top:18px;padding:14px 16px;
+  background:rgba(255,241,154,.28);
+  border:1px dashed var(--edge);
+  border-radius:3px;
+}
+.profile-preview .pp-title{
+  font-family:'Caveat',cursive;
+  font-size:18px;letter-spacing:0;text-transform:none;
+  color:var(--ink);font-weight:600;margin-bottom:8px;
+}
+.profile-preview .pp-row{
+  display:flex;justify-content:space-between;align-items:baseline;
+  font-family:'Caveat',cursive;
+  font-size:17px;padding:2px 0;color:var(--ink-soft);
+}
+.profile-preview .pp-row strong{
+  color:var(--ink);font-family:'JetBrains Mono',monospace;font-weight:700;
+  font-size:14px;
+}
+.profile-preview .pp-row.kcal strong{
+  color:var(--ink);font-size:16px;
+  background:linear-gradient(180deg,transparent 55%,var(--highlight) 55%);
+  padding:0 4px;
+}
+.profile-preview .pp-meta{
+  margin-top:10px;padding-top:10px;border-top:1px dashed var(--edge);
+  font-size:13px;color:var(--ink-faint);
+  display:flex;justify-content:space-between;
+  font-family:'Caveat',cursive;
+}
+.profile-preview .pp-meta strong{color:var(--ink-faint);font-family:'JetBrains Mono',monospace;font-weight:500;font-size:11px;}
+.modal-btns{display:flex;gap:10px;margin-top:20px;}
+.modal-btns .btn-primary{flex:1;padding:8px;font-size:18px;justify-content:center;}
+.modal-btns .btn{padding:8px 18px;font-size:17px;}
+
+/* ============== CALENDAR ============== */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.cal-nav h3{
+  font-family:'Caveat',cursive;
+  font-size:24px;font-weight:600;text-transform:capitalize;color:var(--ink);
+  line-height:1;
+}
+.cal-nav-btn{
+  padding:2px 14px;
+  border:1.5px solid var(--ink-soft);
+  color:var(--ink);
+  border-radius:999px;
+  font-family:'Caveat',cursive;
+  font-size:20px;transition:all .15s;line-height:1.3;
+}
+.cal-nav-btn:hover{border-color:var(--ink);background:var(--paper-bright);}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+.cal-dow{
+  font-family:'Caveat',cursive;
+  text-align:center;font-size:16px;letter-spacing:0;
+  text-transform:none;color:var(--ink-faint);padding:4px 0;font-weight:500;
+}
+.cal-day{
+  text-align:center;padding:9px 4px;border-radius:3px;
+  font-size:14px;color:var(--ink-faint);
+  border:1px solid transparent;background:transparent;
+  transition:all .15s;min-height:44px;
+  font-family:'JetBrains Mono',monospace;font-weight:500;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+}
+.cal-day.has-meals{color:var(--ink);cursor:pointer;border-color:var(--edge-soft);background:var(--paper-bright);}
+.cal-day.has-meals:hover{border-color:var(--ink-soft);transform:rotate(-1deg);}
+.cal-day.selected{
+  background:var(--highlight);
+  border-color:var(--ink);color:var(--ink);
+  transform:rotate(-0.6deg);
+}
+.cal-day.today-marker{border-color:var(--ink-red);font-weight:700;}
+.cal-day.other-month{opacity:.2;}
+.cal-dot{width:5px;height:5px;background:var(--ink-red);border-radius:50%;}
+
+/* ============== CHARTS ============== */
+.chart-wrap{position:relative;height:240px;}
+.metric-btns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;}
+
+/* ============== UTIL ============== */
+.row-between{display:flex;justify-content:space-between;align-items:center;gap:12px;}
+.flex-gap{display:flex;gap:8px;}
+
+@media (max-width:520px){
+  h1{font-size:28px;}
+  .page{padding:20px 14px 60px;}
+  .card{padding:16px 18px 16px 36px;}
+  .card::before{left:24px;}
+  .tab-btn{font-size:19px;}
+  .modal-box{padding:24px 22px 22px 38px;}
+  .modal-box::before{left:26px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<div class="header">
+  <div class="header-inner">
+    <div class="header-top">
+      <h1>Mon journal alimentaire</h1>
+      <span class="status" id="status">Chargement…</span>
+    </div>
+    <div class="tabs" id="tabs">
+      <button class="tab-btn active" data-tab="journal">Journal</button>
+      <button class="tab-btn" data-tab="historique">Historique</button>
+      <button class="tab-btn" data-tab="courbes">Courbes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PROFILE MODAL ===== -->
+<div class="modal" id="profileModal">
+  <div class="modal-box">
+    <h2 id="profileTitle">Profil &amp; objectifs</h2>
+    <p class="modal-sub" id="profileSub">Tes besoins en calories et macronutriments sont calculés à partir de ce profil (formule Mifflin-St Jeor).</p>
+
+    <div class="field-row">
+      <div class="field">
+        <label>Sexe</label>
+        <select id="pSex"><option value="M">Homme</option><option value="F">Femme</option></select>
+      </div>
+      <div class="field">
+        <label>Âge</label>
+        <input type="number" id="pAge" min="14" max="100">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Poids (kg)</label><input type="number" id="pWeight" min="30" max="250" step="0.5"></div>
+      <div class="field"><label>Taille (cm)</label><input type="number" id="pHeight" min="120" max="230"></div>
+    </div>
+    <div class="field">
+      <label>Niveau d'activité</label>
+      <select id="pActivity">
+        <option value="1.2">Sédentaire — peu ou pas de sport</option>
+        <option value="1.375">Léger — 1 à 3 séances / sem</option>
+        <option value="1.55">Modéré — 3 à 5 séances / sem</option>
+        <option value="1.725">Élevé — 6 à 7 séances / sem</option>
+        <option value="1.9">Très élevé — 2× par jour</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Objectif</label>
+      <select id="pGoal">
+        <option value="weight-loss">Perte de poids</option>
+        <option value="fat-loss">Perte de gras (sèche)</option>
+        <option value="recomp">Recomposition corporelle</option>
+        <option value="maintain">Maintien</option>
+        <option value="muscle">Prise de muscle</option>
+        <option value="weight-gain">Prise de poids</option>
+      </select>
+    </div>
+
+    <div class="profile-preview" id="profilePreview"></div>
+
+    <div class="modal-btns">
+      <button class="btn" id="profileCancelBtn" onclick="closeProfile()">Annuler</button>
+      <button class="btn-primary btn" id="profileSaveBtn" onclick="saveProfile()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MAIN PAGE ===== -->
+<div class="page" id="page"></div>
+
+<script>
+// ════════════════════════════════════════════════════════
+//  BASE NUTRITIONNELLE — 270+ aliments (pour 100g sauf unit=poids/unité)
+// ════════════════════════════════════════════════════════
+const DB=[
+  {kw:["blanc de poulet rôti","blanc de poulet grillé","blanc de poulet cuit"],cal:165,p:25,g:0,l:7,f:0},
+  {kw:["blanc de poulet","filet de poulet"],cal:110,p:23,g:0,l:1.2,f:0,unit:150},
+  {kw:["poulet rôti","poulet grillé","poulet cuit"],cal:165,p:25,g:0,l:7,f:0},
+  {kw:["poulet","chicken"],cal:165,p:31,g:0,l:3.6,f:0},
+  {kw:["cuisse de poulet"],cal:180,p:22,g:0,l:10,f:0,unit:180},
+  {kw:["escalope de dinde","escalope dinde"],cal:135,p:30,g:0,l:1.5,f:0,unit:120},
+  {kw:["dinde"],cal:135,p:30,g:0,l:1.5,f:0},
+  {kw:["steak haché","viande hachée"],cal:254,p:17,g:0,l:20,f:0,unit:125},
+  {kw:["steak","bifteck"],cal:200,p:28,g:0,l:10,f:0,unit:130},
+  {kw:["bœuf","boeuf"],cal:250,p:26,g:0,l:17,f:0},
+  {kw:["veau"],cal:172,p:26,g:0,l:7,f:0},
+  {kw:["escalope de veau"],cal:160,p:27,g:0,l:5,f:0,unit:120},
+  {kw:["côtelette de porc","côte de porc"],cal:230,p:25,g:0,l:14,f:0,unit:130},
+  {kw:["porc","filet de porc"],cal:190,p:25,g:0,l:10,f:0},
+  {kw:["agneau"],cal:260,p:25,g:0,l:17,f:0},
+  {kw:["canard"],cal:337,p:19,g:0,l:28,f:0},
+  {kw:["lapin"],cal:136,p:21,g:0,l:5.5,f:0},
+  {kw:["jambon blanc","jambon cuit"],cal:107,p:17,g:1,l:4,f:0,unit:40},
+  {kw:["jambon de parme","jambon sec","jambon cru","jambon serrano"],cal:250,p:25,g:0,l:16,f:0,unit:30},
+  {kw:["jambon"],cal:145,p:19,g:2,l:7,f:0,unit:40},
+  {kw:["bacon","lardons fumés"],cal:541,p:37,g:1,l:42,f:0},
+  {kw:["lardons"],cal:380,p:20,g:1,l:33,f:0},
+  {kw:["chipolata"],cal:270,p:14,g:2,l:23,f:0,unit:70},
+  {kw:["merguez"],cal:320,p:18,g:1,l:27,f:0,unit:70},
+  {kw:["chorizo"],cal:440,p:24,g:2,l:38,f:0},
+  {kw:["salami"],cal:430,p:21,g:2,l:38,f:0},
+  {kw:["boudin noir"],cal:379,p:14,g:12,l:31,f:0},
+  {kw:["boudin blanc"],cal:225,p:11,g:10,l:17,f:0},
+  {kw:["foie"],cal:135,p:20,g:4,l:4.9,f:0},
+  {kw:["rillettes"],cal:456,p:22,g:1,l:41,f:0},
+  {kw:["pâté"],cal:350,p:15,g:4,l:30,f:0},
+  {kw:["saumon fumé"],cal:172,p:25,g:0,l:8,f:0},
+  {kw:["saumon"],cal:208,p:20,g:0,l:13,f:0},
+  {kw:["thon en boîte","thon à l'huile"],cal:200,p:27,g:0,l:10,f:0},
+  {kw:["thon au naturel"],cal:116,p:26,g:0,l:1,f:0},
+  {kw:["thon"],cal:130,p:29,g:0,l:1,f:0},
+  {kw:["cabillaud","colin","morue"],cal:82,p:18,g:0,l:0.7,f:0},
+  {kw:["lieu noir"],cal:90,p:19,g:0,l:1,f:0},
+  {kw:["sardine"],cal:208,p:25,g:0,l:11,f:0,unit:25},
+  {kw:["maquereau"],cal:205,p:19,g:0,l:14,f:0,unit:150},
+  {kw:["truite"],cal:148,p:20,g:0,l:7,f:0,unit:200},
+  {kw:["bar","loup de mer"],cal:97,p:18,g:0,l:2.5,f:0,unit:250},
+  {kw:["crevette"],cal:99,p:24,g:0,l:0.5,f:0,unit:7},
+  {kw:["gambas"],cal:104,p:22,g:0,l:1,f:0,unit:15},
+  {kw:["moule"],cal:86,p:12,g:4,l:2.2,f:0},
+  {kw:["calmar","encornet"],cal:92,p:16,g:3,l:1.4,f:0},
+  {kw:["crabe"],cal:97,p:19,g:0,l:2,f:0},
+  {kw:["huître"],cal:69,p:9,g:4,l:1.3,f:0},
+  {kw:["saint-jacques","noix de saint-jacques"],cal:88,p:17,g:3,l:0.7,f:0,unit:20},
+  {kw:["surimi"],cal:98,p:8,g:14,l:0.5,f:0},
+  {kw:["œuf à la coque","œuf dur","œuf mollet","œuf poché"],cal:155,p:13,g:1,l:11,f:0,unit:55},
+  {kw:["œuf au plat","œuf frit"],cal:196,p:14,g:0,l:15,f:0,unit:55},
+  {kw:["œuf brouillé"],cal:149,p:10,g:1,l:11,f:0,unit:55},
+  {kw:["omelette"],cal:154,p:11,g:1,l:12,f:0,unit:150},
+  {kw:["blanc d'œuf","blanc d'oeuf"],cal:52,p:11,g:0.7,l:0.2,f:0},
+  {kw:["jaune d'œuf","jaune d'oeuf"],cal:322,p:16,g:1,l:27,f:0},
+  {kw:["œuf","oeuf","oeufs","œufs"],cal:155,p:13,g:1,l:11,f:0,unit:55},
+  {kw:["petit suisse","petits suisses"],cal:97,p:7.6,g:4.5,l:5.4,f:0,unit:60},
+  {kw:["fromage blanc 0%","fromage blanc maigre"],cal:46,p:7.3,g:4,l:0.2,f:0},
+  {kw:["fromage blanc","faisselle"],cal:80,p:7,g:4.5,l:3.5,f:0},
+  {kw:["yaourt grec 0%"],cal:57,p:9.5,g:3.6,l:0.2,f:0,unit:150},
+  {kw:["yaourt grec"],cal:97,p:9,g:4,l:5,f:0,unit:150},
+  {kw:["yaourt nature 0%","yaourt maigre"],cal:36,p:4.3,g:5,l:0.1,f:0,unit:125},
+  {kw:["yaourt aux fruits","yaourt fruité"],cal:96,p:3.5,g:16,l:2,f:0.3,unit:125},
+  {kw:["yaourt nature","yaourt"],cal:61,p:3.5,g:5,l:3,f:0,unit:125},
+  {kw:["skyr"],cal:62,p:11,g:4,l:0.2,f:0,unit:150},
+  {kw:["danette","crème dessert"],cal:135,p:3.5,g:20,l:4.5,f:0.5,unit:125},
+  {kw:["lait entier"],cal:61,p:3.2,g:4.8,l:3.3,f:0},
+  {kw:["lait demi-écrémé"],cal:46,p:3.2,g:4.8,l:1.5,f:0},
+  {kw:["lait écrémé","lait 0%"],cal:34,p:3.4,g:5,l:0.1,f:0},
+  {kw:["lait de soja"],cal:44,p:3.3,g:2.6,l:2.3,f:0.5},
+  {kw:["lait d'avoine"],cal:45,p:1,g:7,l:1.2,f:0.5},
+  {kw:["lait d'amande","lait végétal"],cal:40,p:1.4,g:3,l:2.5,f:0.5},
+  {kw:["lait"],cal:46,p:3.2,g:4.8,l:1.5,f:0},
+  {kw:["crème fraîche épaisse"],cal:292,p:2.4,g:3,l:30,f:0},
+  {kw:["crème fraîche légère"],cal:170,p:3,g:4,l:15,f:0},
+  {kw:["crème fraîche","crème liquide"],cal:292,p:2.4,g:3,l:30,f:0},
+  {kw:["beurre demi-sel","beurre salé"],cal:720,p:0.9,g:0.1,l:82,f:0},
+  {kw:["beurre allégé"],cal:375,p:0.6,g:0.5,l:41,f:0},
+  {kw:["beurre"],cal:717,p:0.9,g:0.1,l:81,f:0},
+  {kw:["margarine"],cal:717,p:0.2,g:0.7,l:80,f:0},
+  {kw:["parmesan"],cal:431,p:38,g:4,l:29,f:0},
+  {kw:["comté"],cal:415,p:29,g:0.5,l:33,f:0},
+  {kw:["emmental","gruyère"],cal:380,p:28,g:1,l:29,f:0},
+  {kw:["camembert"],cal:297,p:20,g:0.5,l:24,f:0},
+  {kw:["brie"],cal:334,p:21,g:0.5,l:27,f:0},
+  {kw:["roquefort"],cal:369,p:22,g:2,l:31,f:0},
+  {kw:["bleu"],cal:353,p:21,g:2,l:29,f:0},
+  {kw:["mozzarella"],cal:280,p:28,g:2,l:17,f:0},
+  {kw:["feta"],cal:264,p:14,g:4,l:21,f:0},
+  {kw:["chèvre frais","fromage de chèvre"],cal:230,p:14,g:2,l:19,f:0},
+  {kw:["raclette"],cal:350,p:24,g:0.5,l:28,f:0},
+  {kw:["cheddar"],cal:402,p:25,g:1.3,l:33,f:0},
+  {kw:["gouda","edam"],cal:356,p:25,g:2,l:28,f:0},
+  {kw:["ricotta"],cal:174,p:11,g:3,l:13,f:0},
+  {kw:["mascarpone"],cal:429,p:7,g:4,l:43,f:0},
+  {kw:["vache qui rit","kiri","fromage fondu"],cal:258,p:11,g:8,l:20,f:0,unit:20},
+  {kw:["reblochon","munster","saint-nectaire"],cal:330,p:21,g:1,l:27,f:0},
+  {kw:["glace","crème glacée"],cal:197,p:3.5,g:25,l:10,f:0},
+  {kw:["sorbet"],cal:130,p:0.5,g:32,l:0.2,f:0.5},
+  {kw:["pâtes complètes cuites","pâtes intégrales cuites"],cal:124,p:5,g:23,l:1,f:4},
+  {kw:["pâtes cuites","spaghetti cuits","penne cuites","tagliatelle cuites"],cal:131,p:5,g:25,l:1,f:2},
+  {kw:["pâtes complètes","pâtes intégrales"],cal:348,p:13,g:65,l:2.5,f:10},
+  {kw:["spaghetti","tagliatelle","penne","fusilli","rigatoni","farfalle","linguine"],cal:352,p:13,g:70,l:2,f:3},
+  {kw:["pâtes","pasta"],cal:352,p:13,g:70,l:2,f:3},
+  {kw:["riz blanc cuit"],cal:130,p:2.7,g:28,l:0.3,f:0.4},
+  {kw:["riz complet cuit"],cal:123,p:2.7,g:26,l:1,f:1.8},
+  {kw:["riz basmati"],cal:356,p:7,g:78,l:0.7,f:1},
+  {kw:["riz complet"],cal:362,p:8,g:76,l:2.7,f:3.5},
+  {kw:["riz"],cal:356,p:7,g:78,l:0.7,f:1},
+  {kw:["quinoa cuit"],cal:120,p:4.4,g:21,l:1.9,f:2.8},
+  {kw:["quinoa"],cal:368,p:14,g:64,l:6,f:7},
+  {kw:["couscous cuit","boulgour cuit"],cal:112,p:4,g:23,l:0.2,f:1.5},
+  {kw:["couscous","boulgour","semoule"],cal:368,p:13,g:73,l:1,f:5},
+  {kw:["polenta cuite"],cal:70,p:1.5,g:15,l:0.3,f:0.8},
+  {kw:["polenta"],cal:350,p:7,g:76,l:1.4,f:3},
+  {kw:["pain de mie complet","pain de mie intégral"],cal:240,p:9,g:42,l:3.5,f:6,unit:25},
+  {kw:["pain de mie"],cal:265,p:8,g:49,l:4,f:2.5,unit:25},
+  {kw:["pain complet","toast complet","pain intégral"],cal:247,p:9,g:44,l:3,f:7,unit:30},
+  {kw:["pain de seigle"],cal:258,p:8,g:50,l:2,f:8,unit:30},
+  {kw:["baguette","pain blanc"],cal:265,p:9,g:51,l:2,f:2,unit:50},
+  {kw:["pain"],cal:265,p:9,g:51,l:2,f:2,unit:40},
+  {kw:["biscotte"],cal:388,p:10,g:76,l:5,f:5,unit:8},
+  {kw:["galette de riz"],cal:384,p:8,g:82,l:1.9,f:1.3,unit:9},
+  {kw:["crackers"],cal:430,p:9,g:65,l:15,f:3,unit:5},
+  {kw:["frites"],cal:312,p:3.4,g:41,l:15,f:3.3},
+  {kw:["purée"],cal:95,p:2,g:16,l:3,f:1.5},
+  {kw:["pomme de terre cuite","pomme de terre bouillie","pomme de terre vapeur"],cal:80,p:2,g:18,l:0.1,f:2},
+  {kw:["patate douce"],cal:86,p:1.6,g:20,l:0.1,f:3},
+  {kw:["pomme de terre","patate"],cal:77,p:1.9,g:17,l:0.1,f:2.1},
+  {kw:["flocons d'avoine","avoine","porridge"],cal:371,p:13,g:58,l:7,f:10},
+  {kw:["granola"],cal:450,p:9,g:64,l:18,f:5},
+  {kw:["muesli"],cal:370,p:10,g:60,l:8,f:7},
+  {kw:["corn flakes","céréales"],cal:378,p:7,g:84,l:0.9,f:2.7},
+  {kw:["farine"],cal:364,p:10,g:76,l:1,f:3},
+  {kw:["pois chiche cuits"],cal:164,p:8.9,g:27,l:2.6,f:7.6},
+  {kw:["pois chiche"],cal:364,p:19,g:61,l:6,f:17},
+  {kw:["lentilles cuites","lentilles vertes","lentilles"],cal:116,p:9,g:20,l:0.4,f:7.9},
+  {kw:["haricot rouge cuit"],cal:127,p:8.7,g:23,l:0.5,f:6.4},
+  {kw:["haricot blanc cuit"],cal:124,p:8.3,g:22,l:0.6,f:6.3},
+  {kw:["edamame"],cal:122,p:11,g:10,l:5,f:5},
+  {kw:["tofu"],cal:76,p:8,g:1.9,l:4.2,f:0.3},
+  {kw:["houmous","hummus"],cal:177,p:8,g:14,l:10,f:6},
+  {kw:["salade verte","laitue","salade iceberg"],cal:14,p:1.3,g:2,l:0.2,f:1.3},
+  {kw:["roquette"],cal:25,p:2.6,g:3.6,l:0.7,f:1.6},
+  {kw:["mâche"],cal:21,p:2,g:3.6,l:0.4,f:2},
+  {kw:["épinard"],cal:23,p:2.9,g:3.6,l:0.4,f:2.2},
+  {kw:["brocoli"],cal:34,p:2.8,g:7,l:0.4,f:2.6},
+  {kw:["chou-fleur"],cal:25,p:2,g:5,l:0.3,f:2},
+  {kw:["chou blanc","chou rouge"],cal:31,p:1.8,g:7,l:0.2,f:2.5},
+  {kw:["artichaut"],cal:47,p:3.3,g:11,l:0.2,f:5.4,unit:120},
+  {kw:["asperge"],cal:20,p:2.2,g:3.9,l:0.1,f:2.1},
+  {kw:["haricots verts"],cal:31,p:1.8,g:7,l:0.1,f:3.4},
+  {kw:["petits pois","petit pois"],cal:81,p:5.4,g:14,l:0.4,f:5.5},
+  {kw:["maïs"],cal:96,p:3.4,g:19,l:1.5,f:2.7},
+  {kw:["carotte"],cal:41,p:0.9,g:10,l:0.2,f:2.8},
+  {kw:["betterave"],cal:43,p:1.6,g:10,l:0.1,f:2},
+  {kw:["radis"],cal:16,p:0.7,g:3.4,l:0.1,f:1.6},
+  {kw:["céleri"],cal:16,p:0.7,g:3,l:0.2,f:1.6},
+  {kw:["poireau"],cal:31,p:1.8,g:7,l:0.3,f:1.8},
+  {kw:["oignon"],cal:40,p:1.1,g:9.3,l:0.1,f:1.7},
+  {kw:["échalote"],cal:72,p:2.5,g:17,l:0.1,f:3.2},
+  {kw:["ail"],cal:149,p:6.4,g:33,l:0.5,f:2},
+  {kw:["tomate cerise"],cal:18,p:0.9,g:3.9,l:0.2,f:1.2},
+  {kw:["tomate"],cal:18,p:0.9,g:3.9,l:0.2,f:1.2},
+  {kw:["poivron rouge","poivron jaune"],cal:31,p:1,g:7,l:0.3,f:2.1},
+  {kw:["poivron vert","poivron"],cal:20,p:0.9,g:4.6,l:0.2,f:1.7},
+  {kw:["aubergine"],cal:25,p:1,g:6,l:0.2,f:3},
+  {kw:["courgette"],cal:17,p:1.2,g:3.1,l:0.3,f:1},
+  {kw:["concombre"],cal:16,p:0.7,g:3.6,l:0.1,f:0.5},
+  {kw:["champignon de paris","champignon"],cal:22,p:3.1,g:3.3,l:0.3,f:1},
+  {kw:["avocat"],cal:160,p:2,g:9,l:15,f:7,unit:150},
+  {kw:["olive"],cal:145,p:1,g:3.8,l:15,f:3.2},
+  {kw:["sauce tomate","coulis de tomate"],cal:40,p:1.8,g:8,l:0.4,f:1.5},
+  {kw:["sauce arabiata","arrabbiata","arabiatta"],cal:60,p:2,g:7,l:2.5,f:1.5},
+  {kw:["sauce bolognaise","bolognaise"],cal:115,p:8,g:8,l:5,f:1.5},
+  {kw:["pesto"],cal:484,p:6,g:6,l:49,f:1.5},
+  {kw:["pomme"],cal:52,p:0.3,g:14,l:0.2,f:2.4,unit:150},
+  {kw:["poire"],cal:57,p:0.4,g:15,l:0.1,f:3.1,unit:150},
+  {kw:["banane"],cal:89,p:1.1,g:23,l:0.3,f:2.6,unit:120},
+  {kw:["orange"],cal:47,p:0.9,g:12,l:0.1,f:2.4,unit:130},
+  {kw:["clémentine","mandarine"],cal:53,p:0.9,g:13,l:0.1,f:1.7,unit:75},
+  {kw:["kiwi"],cal:61,p:1.1,g:15,l:0.5,f:3,unit:80},
+  {kw:["fraise"],cal:32,p:0.7,g:7.7,l:0.3,f:2,unit:10},
+  {kw:["framboise"],cal:52,p:1.2,g:12,l:0.7,f:6.5,unit:4},
+  {kw:["myrtille"],cal:57,p:0.7,g:14,l:0.3,f:2.4},
+  {kw:["cerise"],cal:63,p:1.1,g:16,l:0.2,f:2.1,unit:5},
+  {kw:["abricot"],cal:48,p:1.4,g:11,l:0.4,f:2,unit:40},
+  {kw:["pêche"],cal:39,p:0.9,g:10,l:0.25,f:1.5,unit:150},
+  {kw:["nectarine","brugnon"],cal:44,p:1.1,g:11,l:0.3,f:1.7,unit:150},
+  {kw:["prune"],cal:46,p:0.7,g:11,l:0.3,f:1.4,unit:30},
+  {kw:["raisin"],cal:69,p:0.7,g:18,l:0.2,f:0.9},
+  {kw:["melon"],cal:34,p:0.8,g:8,l:0.2,f:0.9,unit:200},
+  {kw:["pastèque"],cal:30,p:0.6,g:7.6,l:0.2,f:0.4,unit:300},
+  {kw:["ananas"],cal:50,p:0.5,g:13,l:0.1,f:1.4},
+  {kw:["mangue"],cal:60,p:0.8,g:15,l:0.4,f:1.6,unit:200},
+  {kw:["figue"],cal:74,p:0.8,g:19,l:0.3,f:2.9,unit:40},
+  {kw:["datte"],cal:282,p:2.5,g:75,l:0.4,f:8,unit:7},
+  {kw:["compote"],cal:57,p:0.2,g:14,l:0.2,f:1.2},
+  {kw:["jus d'orange","jus orange"],cal:45,p:0.7,g:10,l:0.2,f:0.2},
+  {kw:["jus de pomme"],cal:47,p:0.1,g:12,l:0.1,f:0.2},
+  {kw:["jus de fruits"],cal:50,p:0.5,g:12,l:0.1,f:0.3},
+  {kw:["amande"],cal:579,p:21,g:22,l:50,f:12.5,unit:1.2},
+  {kw:["noix de cajou","cajou"],cal:553,p:18,g:30,l:44,f:3.3,unit:1.5},
+  {kw:["pistache"],cal:560,p:20,g:28,l:45,f:10,unit:0.8},
+  {kw:["noisette"],cal:628,p:15,g:17,l:61,f:9.7,unit:1.5},
+  {kw:["noix"],cal:654,p:15,g:14,l:65,f:6.7,unit:5},
+  {kw:["cacahuète","arachide"],cal:567,p:26,g:16,l:49,f:8.5},
+  {kw:["beurre de cacahuète"],cal:588,p:25,g:20,l:50,f:6},
+  {kw:["graine de chia"],cal:486,p:17,g:42,l:31,f:34},
+  {kw:["graine de lin"],cal:534,p:18,g:29,l:42,f:27},
+  {kw:["graine de tournesol"],cal:584,p:21,g:20,l:51,f:8.6},
+  {kw:["sésame","tahini"],cal:573,p:18,g:23,l:50,f:12},
+  {kw:["raisin sec"],cal:299,p:3.1,g:79,l:0.5,f:4},
+  {kw:["abricot sec"],cal:241,p:3.4,g:63,l:0.5,f:7.3},
+  {kw:["pruneaux"],cal:240,p:2.2,g:64,l:0.4,f:7.1,unit:10},
+  {kw:["noix de coco"],cal:660,p:7,g:7,l:65,f:16},
+  {kw:["huile d'olive"],cal:884,p:0,g:0,l:100,f:0},
+  {kw:["huile de coco"],cal:862,p:0,g:0,l:100,f:0},
+  {kw:["huile"],cal:884,p:0,g:0,l:100,f:0},
+  {kw:["vinaigrette"],cal:450,p:0,g:5,l:47,f:0},
+  {kw:["mayonnaise allégée"],cal:337,p:1,g:8,l:34,f:0},
+  {kw:["sauce mayonnaise","mayonnaise"],cal:680,p:1,g:2,l:75,f:0},
+  {kw:["ketchup"],cal:112,p:1.4,g:26,l:0.1,f:0.3},
+  {kw:["moutarde"],cal:66,p:4.4,g:5,l:3.6,f:3},
+  {kw:["sauce soja"],cal:53,p:8,g:5,l:0,f:0},
+  {kw:["sucre"],cal:399,p:0,g:100,l:0,f:0},
+  {kw:["miel"],cal:304,p:0.3,g:82,l:0,f:0},
+  {kw:["sirop d'érable"],cal:260,p:0,g:67,l:0,f:0},
+  {kw:["confiture"],cal:250,p:0.5,g:65,l:0.1,f:1},
+  {kw:["nutella","pâte à tartiner"],cal:539,p:6,g:57,l:31,f:3},
+  {kw:["guacamole"],cal:152,p:2,g:9,l:12,f:6},
+  {kw:["café espresso","expresso","café serré"],cal:2,p:0.3,g:0,l:0,f:0},
+  {kw:["café au lait"],cal:30,p:1.8,g:2.8,l:1.7,f:0},
+  {kw:["café"],cal:2,p:0.3,g:0,l:0,f:0},
+  {kw:["cappuccino"],cal:60,p:3,g:6,l:3,f:0},
+  {kw:["latte"],cal:120,p:6,g:12,l:5,f:0},
+  {kw:["thé","infusion"],cal:1,p:0,g:0,l:0,f:0},
+  {kw:["chocolat chaud"],cal:80,p:2.8,g:12,l:2.5,f:0.7},
+  {kw:["coca cola","coca-cola","soda"],cal:42,p:0,g:11,l:0,f:0},
+  {kw:["coca zero","pepsi max"],cal:1,p:0,g:0,l:0,f:0},
+  {kw:["smoothie"],cal:70,p:1,g:16,l:0.5,f:1.5},
+  {kw:["bière"],cal:43,p:0.5,g:3.6,l:0,f:0},
+  {kw:["vin rouge"],cal:85,p:0.1,g:2.7,l:0,f:0},
+  {kw:["vin blanc"],cal:82,p:0.1,g:2.6,l:0,f:0},
+  {kw:["eau"],cal:0,p:0,g:0,l:0,f:0},
+  {kw:["whey","protéine en poudre"],cal:380,p:80,g:6,l:4,f:0},
+  {kw:["chocolat noir 70%"],cal:546,p:5,g:45,l:38,f:11,unit:5},
+  {kw:["chocolat noir"],cal:546,p:5,g:60,l:31,f:7,unit:5},
+  {kw:["chocolat au lait"],cal:535,p:8,g:60,l:30,f:2,unit:5},
+  {kw:["chips"],cal:536,p:7,g:53,l:34,f:5},
+  {kw:["croissant"],cal:406,p:8.5,g:47,l:20,f:2,unit:60},
+  {kw:["pain au chocolat"],cal:380,p:7,g:45,l:19,f:2,unit:80},
+  {kw:["brioche"],cal:395,p:8,g:54,l:17,f:1.5,unit:40},
+  {kw:["madeleine"],cal:420,p:6.5,g:59,l:18,f:1,unit:25},
+  {kw:["cookie"],cal:488,p:6,g:64,l:23,f:2.4,unit:30},
+  {kw:["biscuit","sablé","petit beurre"],cal:450,p:7,g:68,l:18,f:2,unit:10},
+  {kw:["crêpe"],cal:200,p:6,g:28,l:7,f:1,unit:60},
+  {kw:["gaufre"],cal:310,p:7,g:42,l:13,f:1.5,unit:70},
+  {kw:["tiramisu"],cal:295,p:5,g:26,l:19,f:0.5},
+  {kw:["mousse au chocolat"],cal:258,p:5.4,g:22,l:17,f:2},
+  {kw:["tarte"],cal:250,p:3,g:34,l:11,f:2},
+  {kw:["pizza"],cal:266,p:12,g:33,l:10,f:2,unit:300},
+  {kw:["burger","hamburger"],cal:295,p:17,g:24,l:14,f:1.5,unit:220},
+  {kw:["kebab"],cal:280,p:18,g:20,l:14,f:1.5,unit:300},
+  {kw:["sushi","maki"],cal:145,p:6,g:28,l:1,f:1,unit:18},
+  {kw:["quiche"],cal:310,p:11,g:21,l:20,f:0.8},
+  {kw:["lasagne","lasagnes"],cal:165,p:10,g:17,l:6,f:1.5},
+  {kw:["gratin dauphinois"],cal:168,p:4.5,g:17,l:9,f:1.5},
+  {kw:["soupe","velouté"],cal:55,p:1.8,g:8,l:2,f:1.8},
+  {kw:["risotto"],cal:140,p:4.5,g:23,l:4,f:0.5},
+
+  // ===== Viandes & volailles supplémentaires =====
+  {kw:["pintade"],cal:110,p:25,g:0,l:1,f:0},
+  {kw:["caille"],cal:134,p:22,g:0,l:5,f:0,unit:100},
+  {kw:["magret de canard"],cal:195,p:19,g:0,l:13,f:0,unit:300},
+  {kw:["confit de canard"],cal:280,p:25,g:0,l:20,f:0,unit:200},
+  {kw:["foie gras"],cal:462,p:12,g:5,l:45,f:0},
+  {kw:["gigot d'agneau"],cal:234,p:26,g:0,l:14,f:0},
+  {kw:["côte d'agneau","côtelette d'agneau"],cal:294,p:25,g:0,l:21,f:0,unit:120},
+  {kw:["entrecôte"],cal:250,p:26,g:0,l:16,f:0,unit:200},
+  {kw:["faux-filet","faux filet"],cal:240,p:27,g:0,l:14,f:0,unit:180},
+  {kw:["bavette"],cal:200,p:30,g:0,l:9,f:0,unit:150},
+  {kw:["onglet"],cal:200,p:28,g:0,l:9,f:0,unit:150},
+  {kw:["rumsteck","romsteck"],cal:165,p:27,g:0,l:6,f:0,unit:150},
+  {kw:["filet de bœuf","filet de boeuf"],cal:195,p:27,g:0,l:9,f:0,unit:180},
+  {kw:["carpaccio de bœuf","carpaccio"],cal:175,p:26,g:0,l:8,f:0},
+  {kw:["tartare de bœuf","tartare"],cal:180,p:26,g:1,l:8,f:0},
+  {kw:["rognon"],cal:105,p:16,g:1,l:4,f:0},
+  {kw:["ris de veau"],cal:165,p:19,g:0,l:9,f:0},
+
+  // ===== Charcuterie supplémentaire =====
+  {kw:["saucisson sec"],cal:460,p:24,g:2,l:40,f:0,unit:10},
+  {kw:["saucisson à l'ail","saucisson cuit"],cal:380,p:18,g:1,l:33,f:0,unit:20},
+  {kw:["mortadelle"],cal:311,p:13,g:2,l:28,f:0,unit:30},
+  {kw:["coppa"],cal:339,p:25,g:1,l:26,f:0,unit:20},
+  {kw:["bresaola"],cal:152,p:33,g:0,l:2,f:0,unit:20},
+  {kw:["terrine"],cal:250,p:14,g:3,l:20,f:0},
+  {kw:["andouillette"],cal:254,p:22,g:1,l:18,f:0,unit:120},
+  {kw:["andouille"],cal:280,p:21,g:1,l:21,f:0,unit:30},
+  {kw:["rosette"],cal:430,p:23,g:1,l:37,f:0,unit:15},
+
+  // ===== Poissons & fruits de mer supplémentaires =====
+  {kw:["daurade","dorade"],cal:96,p:19,g:0,l:2,f:0,unit:300},
+  {kw:["sole"],cal:88,p:18,g:0,l:1.5,f:0,unit:200},
+  {kw:["raie"],cal:80,p:18,g:0,l:1,f:0,unit:250},
+  {kw:["rouget"],cal:105,p:19,g:0,l:3,f:0,unit:180},
+  {kw:["espadon"],cal:144,p:20,g:0,l:7,f:0,unit:180},
+  {kw:["thon rouge","thon cru","sashimi de thon"],cal:184,p:26,g:0,l:9,f:0},
+  {kw:["lotte"],cal:76,p:17,g:0,l:0.5,f:0,unit:200},
+  {kw:["anchois"],cal:131,p:20,g:0,l:5,f:0,unit:8},
+  {kw:["hareng fumé"],cal:217,p:19,g:0,l:15,f:0,unit:120},
+  {kw:["hareng"],cal:158,p:18,g:0,l:9,f:0,unit:150},
+  {kw:["merlu"],cal:77,p:18,g:0,l:0.7,f:0,unit:150},
+  {kw:["sashimi"],cal:140,p:25,g:0,l:4,f:0,unit:20},
+  {kw:["caviar"],cal:264,p:25,g:4,l:18,f:0},
+  {kw:["tarama"],cal:480,p:6,g:4,l:50,f:0},
+  {kw:["poulpe"],cal:82,p:15,g:2,l:1,f:0},
+  {kw:["langouste"],cal:89,p:19,g:0,l:1,f:0},
+  {kw:["homard"],cal:90,p:19,g:0,l:1,f:0},
+  {kw:["langoustine"],cal:91,p:17,g:0,l:1.5,f:0,unit:30},
+  {kw:["bigorneau"],cal:108,p:20,g:7,l:1.6,f:0},
+  {kw:["bulot"],cal:91,p:16,g:6,l:0.5,f:0},
+  {kw:["poisson pané","filet de poisson pané"],cal:200,p:14,g:16,l:9,f:0.8,unit:30},
+  {kw:["fish and chips"],cal:230,p:14,g:21,l:11,f:1.5},
+
+  // ===== Œufs supplémentaires =====
+  {kw:["œuf de caille","oeuf de caille"],cal:158,p:13,g:0.4,l:11,f:0,unit:10},
+
+  // ===== Fromages régionaux & frais supplémentaires =====
+  {kw:["tomme de savoie","tomme"],cal:350,p:28,g:0.5,l:27,f:0},
+  {kw:["beaufort"],cal:405,p:27,g:0,l:33,f:0},
+  {kw:["abondance"],cal:405,p:27,g:0,l:33,f:0},
+  {kw:["cantal","salers"],cal:367,p:26,g:0,l:30,f:0},
+  {kw:["ossau-iraty","ossau iraty"],cal:401,p:25,g:0.5,l:33,f:0},
+  {kw:["morbier"],cal:358,p:23,g:0.5,l:30,f:0},
+  {kw:["époisses","epoisses"],cal:348,p:20,g:0.5,l:30,f:0},
+  {kw:["pont-l'évêque","pont l'eveque"],cal:318,p:21,g:0.5,l:26,f:0},
+  {kw:["maroilles"],cal:343,p:21,g:0.5,l:29,f:0},
+  {kw:["livarot"],cal:307,p:22,g:0.5,l:25,f:0},
+  {kw:["bleu d'auvergne"],cal:350,p:21,g:0.5,l:29,f:0},
+  {kw:["fourme d'ambert"],cal:352,p:20,g:0.5,l:30,f:0},
+  {kw:["crottin","chèvre cendré","chèvre sec"],cal:260,p:18,g:1,l:21,f:0,unit:60},
+  {kw:["pélardon","pelardon"],cal:290,p:19,g:1,l:24,f:0},
+  {kw:["fromage de brebis"],cal:372,p:25,g:1,l:30,f:0},
+  {kw:["carré frais","saint-moret","saint moret","philadelphia","cream cheese"],cal:245,p:8,g:4,l:23,f:0,unit:25},
+  {kw:["cottage cheese","fromage cottage"],cal:98,p:11,g:3.4,l:4.3,f:0},
+
+  // ===== Lait & produits laitiers supplémentaires =====
+  {kw:["kéfir","kefir","lait ribot"],cal:41,p:3.3,g:4,l:1,f:0},
+  {kw:["ayran"],cal:36,p:1.7,g:2.5,l:2,f:0},
+  {kw:["milkshake"],cal:110,p:3.4,g:16,l:3.5,f:0.5},
+
+  // ===== Céréales & féculents supplémentaires =====
+  {kw:["millet cuit"],cal:119,p:3.5,g:23,l:1,f:1.3},
+  {kw:["millet"],cal:378,p:11,g:73,l:4.2,f:8.5},
+  {kw:["sarrasin","blé noir"],cal:343,p:13,g:72,l:3.4,f:10},
+  {kw:["orge perlé","orge"],cal:354,p:10,g:73,l:1.2,f:17},
+  {kw:["épeautre","epeautre"],cal:338,p:15,g:70,l:2.4,f:11},
+  {kw:["nouilles de riz","pâtes de riz","pates de riz"],cal:109,p:1.8,g:24,l:0.2,f:0.5},
+  {kw:["nouilles soba","soba"],cal:99,p:5,g:21,l:0.1,f:0},
+  {kw:["nouilles udon","udon"],cal:124,p:5,g:26,l:0.2,f:0.9},
+  {kw:["ramen nouilles","nouilles ramen"],cal:138,p:4.5,g:25,l:2.1,f:1.4},
+  {kw:["vermicelles","vermicelle"],cal:364,p:12,g:75,l:1.5,f:3},
+  {kw:["gnocchis","gnocchi"],cal:174,p:4,g:32,l:3,f:1.5},
+  {kw:["raviolis","ravioli"],cal:175,p:7,g:25,l:5,f:1.5},
+  {kw:["tortellini"],cal:220,p:9,g:35,l:5,f:2},
+
+  // ===== Pains supplémentaires =====
+  {kw:["pain aux céréales","pain céréales"],cal:245,p:9,g:42,l:4,f:6,unit:30},
+  {kw:["pain au levain","pain levain"],cal:252,p:9,g:50,l:1.5,f:3.5,unit:40},
+  {kw:["ciabatta"],cal:271,p:9,g:53,l:2.4,f:2.5,unit:50},
+  {kw:["focaccia"],cal:271,p:7,g:38,l:9,f:2,unit:60},
+  {kw:["naan"],cal:310,p:9,g:49,l:9,f:2,unit:90},
+  {kw:["pita","pain pita"],cal:275,p:9,g:55,l:1.2,f:2.2,unit:60},
+  {kw:["tortilla","wrap","galette de blé"],cal:304,p:9,g:50,l:7,f:3,unit:50},
+  {kw:["bagel"],cal:257,p:10,g:51,l:1.5,f:2.3,unit:100},
+  {kw:["pain hamburger","pain burger","pain à burger","bun"],cal:285,p:9,g:50,l:5.7,f:2.6,unit:50},
+  {kw:["pain hot-dog","pain hot dog"],cal:280,p:9,g:50,l:5,f:2.4,unit:45},
+  {kw:["galette de sarrasin","galette bretonne","galette de blé noir"],cal:152,p:5.5,g:31,l:0.8,f:2.1,unit:80},
+  {kw:["pain pita"],cal:275,p:9,g:55,l:1.2,f:2.2,unit:60},
+
+  // ===== Légumineuses supplémentaires =====
+  {kw:["haricot noir cuit","haricots noirs cuits"],cal:132,p:8.9,g:24,l:0.5,f:8.7},
+  {kw:["haricot azuki","azuki"],cal:128,p:7.5,g:25,l:0.1,f:7.3},
+  {kw:["pois cassés","pois casses"],cal:116,p:8,g:21,l:0.4,f:8},
+  {kw:["fève","feve","fèves"],cal:110,p:7.6,g:19,l:0.4,f:5},
+  {kw:["soja","graine de soja","graines de soja"],cal:173,p:16.6,g:9.9,l:9,f:6},
+  {kw:["tempeh"],cal:192,p:21,g:7.6,l:11,f:4.8},
+  {kw:["seitan"],cal:121,p:25,g:4,l:1.9,f:1.2},
+
+  // ===== Légumes supplémentaires =====
+  {kw:["chou de bruxelles","choux de bruxelles"],cal:43,p:3.4,g:9,l:0.3,f:3.8,unit:15},
+  {kw:["chou kale","kale"],cal:49,p:4.3,g:8.8,l:0.9,f:3.6},
+  {kw:["pak choï","pak choi","chou chinois"],cal:13,p:1.5,g:2.2,l:0.2,f:1},
+  {kw:["chou romanesco","romanesco"],cal:25,p:2.5,g:5,l:0.3,f:2},
+  {kw:["fenouil"],cal:31,p:1.2,g:7.3,l:0.2,f:3.1,unit:300},
+  {kw:["endive"],cal:17,p:1.3,g:3.2,l:0.2,f:3.1,unit:100},
+  {kw:["blette","bette","blettes"],cal:19,p:1.8,g:3.7,l:0.2,f:1.6},
+  {kw:["topinambour"],cal:73,p:2,g:17,l:0.1,f:1.6},
+  {kw:["panais"],cal:75,p:1.2,g:18,l:0.3,f:4.9,unit:150},
+  {kw:["navet"],cal:28,p:0.9,g:6.4,l:0.1,f:1.8,unit:120},
+  {kw:["rutabaga"],cal:38,p:1.1,g:9,l:0.2,f:2.3},
+  {kw:["gingembre"],cal:80,p:1.8,g:18,l:0.8,f:2},
+  {kw:["curcuma"],cal:312,p:9.7,g:67,l:3.3,f:22},
+  {kw:["piment"],cal:40,p:1.9,g:9,l:0.4,f:1.5},
+  {kw:["courge butternut","butternut"],cal:45,p:1,g:12,l:0.1,f:2},
+  {kw:["potiron","citrouille","courge"],cal:26,p:1,g:6.5,l:0.1,f:0.5},
+  {kw:["okra","gombo"],cal:33,p:1.9,g:7,l:0.2,f:3.2},
+  {kw:["patate douce cuite"],cal:90,p:2,g:21,l:0.1,f:3.3},
+
+  // ===== Fruits supplémentaires =====
+  {kw:["pamplemousse","pomelo"],cal:42,p:0.8,g:11,l:0.1,f:1.6,unit:200},
+  {kw:["citron vert","lime"],cal:30,p:0.7,g:10.5,l:0.2,f:2.8,unit:65},
+  {kw:["citron"],cal:29,p:1.1,g:9,l:0.3,f:2.8,unit:80},
+  {kw:["grenade"],cal:83,p:1.7,g:19,l:1.2,f:4,unit:200},
+  {kw:["litchi"],cal:66,p:0.8,g:17,l:0.4,f:1.3,unit:10},
+  {kw:["fruit de la passion","passion","maracuja"],cal:97,p:2.2,g:23,l:0.7,f:10,unit:35},
+  {kw:["physalis"],cal:53,p:2,g:11,l:0.7,f:4},
+  {kw:["papaye"],cal:43,p:0.5,g:11,l:0.3,f:1.7,unit:300},
+  {kw:["goyave"],cal:68,p:2.6,g:14,l:1,f:5.4,unit:120},
+  {kw:["carambole"],cal:31,p:1,g:7,l:0.3,f:2.8},
+  {kw:["kaki"],cal:70,p:0.6,g:18,l:0.2,f:3.6,unit:170},
+  {kw:["coing"],cal:57,p:0.4,g:15,l:0.1,f:1.9},
+  {kw:["canneberge","cranberry"],cal:46,p:0.4,g:12,l:0.1,f:4.6},
+  {kw:["cassis"],cal:63,p:1.4,g:15,l:0.4,f:6},
+  {kw:["groseille"],cal:56,p:1.4,g:14,l:0.2,f:4.3},
+  {kw:["mûre","mure"],cal:43,p:1.4,g:10,l:0.5,f:5.3},
+  {kw:["airelle"],cal:46,p:0.4,g:12,l:0.1,f:4.6},
+  {kw:["rhubarbe"],cal:21,p:0.9,g:4.5,l:0.2,f:1.8},
+
+  // ===== Fruits secs & graines supplémentaires =====
+  {kw:["noix de pécan","pécan","pecan"],cal:691,p:9.2,g:14,l:72,f:9.6,unit:1},
+  {kw:["noix du brésil","noix bresil"],cal:656,p:14,g:12,l:66,f:7.5,unit:5},
+  {kw:["noix de macadamia","macadamia"],cal:718,p:7.9,g:14,l:76,f:8.6,unit:1.2},
+  {kw:["pignon de pin","pignons de pin"],cal:673,p:14,g:13,l:68,f:3.7},
+  {kw:["graine de courge","graines de courge"],cal:559,p:30,g:11,l:49,f:6},
+  {kw:["graine de pavot","graines de pavot"],cal:525,p:18,g:28,l:42,f:19.5},
+
+  // ===== Sauces & condiments supplémentaires =====
+  {kw:["harissa"],cal:70,p:3,g:12,l:1,f:8},
+  {kw:["sambal"],cal:60,p:2,g:12,l:0.5,f:3},
+  {kw:["wasabi"],cal:109,p:4,g:23,l:0.5,f:8},
+  {kw:["sauce barbecue","sauce bbq","bbq"],cal:172,p:0.8,g:41,l:0.5,f:1},
+  {kw:["sauce caesar","caesar","cesar"],cal:540,p:3,g:5,l:55,f:0},
+  {kw:["sauce tartare"],cal:470,p:1,g:4,l:50,f:0},
+  {kw:["sauce béarnaise","béarnaise","bearnaise"],cal:380,p:2,g:3,l:40,f:0},
+  {kw:["sauce hollandaise","hollandaise"],cal:430,p:3,g:1,l:45,f:0},
+  {kw:["aïoli","aioli"],cal:620,p:2,g:3,l:67,f:0},
+  {kw:["tapenade"],cal:280,p:4,g:6,l:28,f:5},
+  {kw:["vinaigre balsamique"],cal:88,p:0.5,g:17,l:0,f:0},
+  {kw:["vinaigre"],cal:22,p:0,g:1,l:0,f:0},
+  {kw:["moutarde de dijon","moutarde dijon"],cal:60,p:5,g:5,l:3,f:3},
+  {kw:["sauce teriyaki","teriyaki"],cal:89,p:5.9,g:16,l:0,f:0},
+  {kw:["sauce sweet chili","sweet chili"],cal:158,p:0.4,g:38,l:0.2,f:0.4},
+  {kw:["nuoc-mâm","nuoc mam","sauce poisson"],cal:35,p:5,g:4,l:0,f:0},
+  {kw:["sirop d'agave"],cal:310,p:0,g:76,l:0.4,f:0.2},
+  {kw:["concentré de tomate","pâte de tomate"],cal:82,p:4.3,g:19,l:0.5,f:4},
+
+  // ===== Boissons supplémentaires =====
+  {kw:["jus de tomate"],cal:17,p:0.8,g:4,l:0.1,f:0.4},
+  {kw:["jus de carotte"],cal:40,p:1,g:9,l:0.2,f:0.8},
+  {kw:["jus d'ananas"],cal:53,p:0.4,g:12,l:0.1,f:0.2},
+  {kw:["jus de raisin"],cal:60,p:0.4,g:15,l:0.1,f:0.2},
+  {kw:["limonade"],cal:40,p:0,g:10,l:0,f:0},
+  {kw:["ice tea","thé glacé","the glace"],cal:30,p:0,g:8,l:0,f:0},
+  {kw:["red bull","redbull","monster","boisson énergisante","boisson energisante"],cal:45,p:0,g:11,l:0,f:0},
+  {kw:["gatorade","powerade","boisson sportive","boisson sport"],cal:25,p:0,g:6,l:0,f:0},
+  {kw:["kombucha"],cal:30,p:0,g:7,l:0,f:0},
+  {kw:["vin rosé","rosé"],cal:83,p:0.1,g:2.5,l:0,f:0},
+  {kw:["champagne","mousseux","crémant","prosecco"],cal:76,p:0.2,g:1.6,l:0,f:0},
+  {kw:["cidre"],cal:49,p:0,g:5,l:0,f:0},
+  {kw:["whisky","vodka","rhum","gin","cognac","tequila","eau-de-vie"],cal:235,p:0,g:0,l:0,f:0},
+  {kw:["pastis","ricard","ouzo"],cal:220,p:0,g:0,l:0,f:0},
+  {kw:["liqueur"],cal:240,p:0,g:25,l:0,f:0},
+  {kw:["mojito","cocktail"],cal:150,p:0,g:18,l:0,f:0},
+
+  // ===== Plats préparés français =====
+  {kw:["choucroute","choucroute garnie"],cal:200,p:8,g:8,l:16,f:2.5},
+  {kw:["pot-au-feu","pot au feu"],cal:110,p:11,g:7,l:4,f:1.5},
+  {kw:["bœuf bourguignon","boeuf bourguignon"],cal:165,p:13,g:5,l:9,f:1},
+  {kw:["blanquette de veau","blanquette"],cal:175,p:11,g:4,l:13,f:0.8},
+  {kw:["cassoulet"],cal:175,p:11,g:13,l:9,f:4},
+  {kw:["tartiflette"],cal:200,p:7,g:12,l:14,f:1.2},
+  {kw:["ratatouille"],cal:70,p:1.8,g:8,l:4,f:2.5},
+  {kw:["aligot"],cal:178,p:6,g:18,l:9,f:1},
+  {kw:["fondue savoyarde","fondue"],cal:260,p:16,g:3,l:21,f:0},
+  {kw:["hachis parmentier","parmentier"],cal:160,p:9,g:14,l:8,f:1.4},
+  {kw:["bouillabaisse"],cal:110,p:11,g:5,l:5,f:1},
+
+  // ===== Plats internationaux =====
+  {kw:["chili con carne","chili"],cal:138,p:11,g:11,l:5,f:3},
+  {kw:["tajine d'agneau","tajine"],cal:165,p:14,g:10,l:7,f:2},
+  {kw:["paella"],cal:173,p:9,g:25,l:4,f:1},
+  {kw:["pad thai"],cal:156,p:8,g:22,l:4,f:1.5},
+  {kw:["ramen"],cal:110,p:5,g:16,l:3,f:1},
+  {kw:["pho"],cal:75,p:5,g:9,l:1.5,f:0.7},
+  {kw:["bo bun","bobun"],cal:145,p:9,g:18,l:4,f:2},
+  {kw:["nem","rouleau de printemps","spring roll"],cal:220,p:6,g:24,l:11,f:1.5,unit:30},
+  {kw:["dim sum","gyoza","jiaozi"],cal:250,p:9,g:28,l:11,f:1.5,unit:25},
+  {kw:["onigiri"],cal:165,p:4,g:35,l:0.8,f:0.5,unit:100},
+  {kw:["riz cantonais","fried rice"],cal:175,p:7,g:24,l:5,f:1},
+  {kw:["moussaka"],cal:145,p:7,g:8,l:9,f:2},
+  {kw:["shawarma","shoarma"],cal:250,p:17,g:21,l:12,f:2},
+  {kw:["falafel"],cal:333,p:13,g:32,l:18,f:5,unit:17},
+  {kw:["taboulé","taboule","tabbouleh"],cal:122,p:3.5,g:24,l:1.6,f:2.5},
+  {kw:["ceviche"],cal:90,p:17,g:4,l:1,f:0.5},
+  {kw:["tempura"],cal:233,p:8,g:22,l:12,f:1.5},
+  {kw:["yakitori"],cal:200,p:22,g:5,l:10,f:0,unit:50},
+  {kw:["okonomiyaki"],cal:175,p:8,g:22,l:6,f:2},
+  {kw:["nasi goreng"],cal:170,p:7,g:25,l:4,f:1.2},
+  {kw:["curry"],cal:155,p:9,g:12,l:8,f:2},
+  {kw:["dhal","dal"],cal:130,p:7,g:18,l:3,f:5},
+  {kw:["poke bowl","poke"],cal:155,p:11,g:18,l:4,f:1.5},
+
+  // ===== Fast-food & street food =====
+  {kw:["nuggets","nuggets de poulet"],cal:280,p:16,g:16,l:17,f:0.8,unit:18},
+  {kw:["big mac"],cal:257,p:12,g:21,l:14,f:1.5,unit:220},
+  {kw:["whopper"],cal:232,p:12,g:21,l:12,f:1.5,unit:280},
+  {kw:["hot dog","hot-dog"],cal:290,p:11,g:22,l:17,f:1,unit:150},
+  {kw:["panini"],cal:280,p:12,g:30,l:12,f:2,unit:200},
+  {kw:["croque-monsieur","croque monsieur"],cal:290,p:14,g:22,l:16,f:1.5,unit:170},
+  {kw:["croque-madame","croque madame"],cal:308,p:15,g:22,l:18,f:1.5,unit:180},
+  {kw:["tacos","taco"],cal:250,p:10,g:28,l:11,f:2.5,unit:200},
+  {kw:["burrito"],cal:215,p:9,g:28,l:7,f:3,unit:250},
+  {kw:["quesadilla"],cal:290,p:12,g:25,l:16,f:1.5,unit:200},
+  {kw:["nachos"],cal:350,p:8,g:36,l:19,f:3},
+  {kw:["club sandwich","sandwich club"],cal:280,p:12,g:25,l:14,f:1.5,unit:220},
+  {kw:["sandwich"],cal:230,p:10,g:28,l:8,f:1.8,unit:180},
+
+  // ===== Pâtisseries & desserts supplémentaires =====
+  {kw:["chausson aux pommes"],cal:320,p:4.5,g:38,l:17,f:1.5,unit:90},
+  {kw:["éclair au chocolat","éclair","eclair"],cal:280,p:5,g:30,l:14,f:1,unit:80},
+  {kw:["religieuse"],cal:350,p:6,g:38,l:20,f:1.5,unit:100},
+  {kw:["tarte au citron"],cal:310,p:5,g:38,l:16,f:1},
+  {kw:["tarte tatin","tatin"],cal:245,p:3,g:36,l:10,f:2},
+  {kw:["tarte aux pommes"],cal:230,p:3,g:36,l:9,f:2},
+  {kw:["tarte aux fraises"],cal:215,p:3,g:32,l:9,f:1.8},
+  {kw:["mille-feuille","millefeuille"],cal:380,p:5,g:38,l:23,f:0.8},
+  {kw:["macaron"],cal:425,p:7,g:65,l:16,f:2,unit:12},
+  {kw:["financier"],cal:432,p:8,g:45,l:25,f:1.5,unit:25},
+  {kw:["canelé","cannelé"],cal:290,p:6,g:50,l:7,f:0.5,unit:55},
+  {kw:["chouquette"],cal:310,p:9,g:32,l:17,f:1,unit:5},
+  {kw:["profiterole"],cal:250,p:6,g:25,l:14,f:1,unit:50},
+  {kw:["paris-brest","paris brest"],cal:415,p:9,g:36,l:26,f:1},
+  {kw:["baba au rhum"],cal:200,p:4,g:30,l:6,f:0.5},
+  {kw:["clafoutis"],cal:200,p:6,g:25,l:8,f:1.5},
+  {kw:["crème brûlée","creme brulee"],cal:270,p:4,g:22,l:19,f:0},
+  {kw:["crème caramel","creme caramel"],cal:145,p:4,g:22,l:4,f:0},
+  {kw:["panna cotta"],cal:240,p:4,g:18,l:17,f:0},
+  {kw:["île flottante","ile flottante"],cal:130,p:5,g:18,l:4,f:0},
+  {kw:["fondant au chocolat","moelleux au chocolat"],cal:425,p:7,g:45,l:24,f:4,unit:90},
+  {kw:["brownie"],cal:466,p:6,g:50,l:28,f:3,unit:60},
+  {kw:["muffin"],cal:365,p:6,g:51,l:16,f:1.5,unit:80},
+  {kw:["donut","beignet"],cal:421,p:5,g:51,l:22,f:1.5,unit:60},
+  {kw:["pancake"],cal:227,p:6,g:28,l:9,f:1,unit:70},
+  {kw:["pain perdu"],cal:250,p:7,g:30,l:10,f:1},
+  {kw:["riz au lait"],cal:110,p:3,g:19,l:2.5,f:0.5},
+  {kw:["semoule au lait"],cal:100,p:3,g:17,l:2.5,f:0.5},
+  {kw:["gâteau au yaourt","gateau au yaourt"],cal:280,p:5,g:40,l:11,f:0.8},
+  {kw:["gâteau au chocolat","gateau au chocolat"],cal:365,p:6,g:45,l:18,f:2},
+  {kw:["cake","cake aux fruits"],cal:350,p:5,g:48,l:14,f:1},
+  {kw:["quatre-quarts","quatre quarts"],cal:404,p:6,g:48,l:21,f:0.8},
+  {kw:["sablé","sable"],cal:495,p:7,g:65,l:23,f:1.5,unit:10},
+
+  // ===== Confiseries =====
+  {kw:["mars"],cal:478,p:4,g:70,l:18,f:1,unit:51},
+  {kw:["snickers"],cal:491,p:8,g:60,l:24,f:2.5,unit:50},
+  {kw:["kitkat","kit kat"],cal:518,p:6,g:62,l:27,f:1,unit:42},
+  {kw:["twix"],cal:502,p:5,g:66,l:24,f:1,unit:50},
+  {kw:["bounty"],cal:482,p:4,g:60,l:25,f:4,unit:57},
+  {kw:["m&m's","mms"],cal:485,p:5,g:69,l:20,f:2,unit:1},
+  {kw:["chocolat blanc"],cal:539,p:6,g:59,l:32,f:0,unit:5},
+  {kw:["barre de céréales","barre céréales"],cal:400,p:6,g:70,l:11,f:4,unit:25},
+  {kw:["barre protéinée","barre proteinee"],cal:380,p:30,g:35,l:10,f:5,unit:60},
+  {kw:["guimauve","marshmallow","chamallow"],cal:318,p:1.8,g:80,l:0.2,f:0.1,unit:6},
+  {kw:["nougat"],cal:430,p:6,g:65,l:17,f:2.5,unit:25},
+  {kw:["praline","praliné"],cal:510,p:8,g:50,l:30,f:3},
+  {kw:["caramel","caramel mou"],cal:380,p:2,g:75,l:8,f:0,unit:10},
+  {kw:["pâte de fruit","pate de fruit"],cal:360,p:0.5,g:90,l:0.1,f:1,unit:15},
+  {kw:["bonbon","bonbons","bonbons gélifiés","haribo"],cal:343,p:6.5,g:77,l:0,f:0,unit:5},
+  {kw:["réglisse","reglisse"],cal:375,p:4,g:80,l:4,f:0.5},
+  {kw:["chewing-gum","chewing gum"],cal:360,p:0,g:90,l:0,f:0,unit:2},
+  {kw:["churros"],cal:447,p:5,g:50,l:25,f:1.5,unit:50},
+
+  // ===== Snacks salés =====
+  {kw:["popcorn"],cal:387,p:13,g:78,l:4.5,f:14.5},
+  {kw:["bretzel","pretzel"],cal:380,p:10,g:80,l:3,f:3,unit:60},
+  {kw:["biscuits apéro","crackers apéro","biscuits salés"],cal:500,p:7,g:60,l:25,f:3,unit:3},
+  {kw:["olives noires"],cal:145,p:1,g:6,l:13,f:3,unit:4},
+  {kw:["olives vertes"],cal:145,p:1,g:4,l:15,f:3,unit:4},
+  {kw:["cornichons"],cal:11,p:0.4,g:2.3,l:0.2,f:1,unit:5},
+
+  // ===== Petit-déjeuner supplémentaire =====
+  {kw:["choco pops","cocopops","coco pops","krispies","rice krispies"],cal:395,p:5,g:88,l:2,f:1},
+  {kw:["müesli au chocolat","muesli chocolat"],cal:420,p:9,g:65,l:13,f:6},
+  {kw:["chia pudding"],cal:120,p:4,g:14,l:5,f:6},
+  {kw:["smoothie bowl"],cal:120,p:3,g:22,l:2.5,f:2.5},
+
+  // ===== Épices, herbes & assaisonnements =====
+  {kw:["herbes de provence"],cal:250,p:9,g:50,l:7,f:30},
+  {kw:["persil"],cal:36,p:3,g:6,l:0.8,f:3.3},
+  {kw:["basilic"],cal:23,p:3.2,g:2.6,l:0.6,f:1.6},
+  {kw:["coriandre"],cal:23,p:2.1,g:3.7,l:0.5,f:2.8},
+  {kw:["menthe"],cal:70,p:3.8,g:14,l:0.9,f:8},
+  {kw:["thym"],cal:101,p:5.6,g:24,l:1.7,f:14},
+  {kw:["romarin"],cal:131,p:3.3,g:21,l:5.9,f:14},
+  {kw:["ciboulette"],cal:30,p:3.3,g:4.4,l:0.7,f:2.5},
+  {kw:["cumin"],cal:375,p:18,g:44,l:22,f:11},
+  {kw:["paprika"],cal:289,p:14,g:54,l:13,f:35},
+  {kw:["curry en poudre","poudre de curry","curry poudre"],cal:325,p:14,g:55,l:14,f:33},
+  {kw:["cannelle"],cal:247,p:4,g:81,l:1.2,f:53},
+  {kw:["levure maltée","levure maltee","levure nutritionnelle"],cal:360,p:50,g:30,l:6,f:22},
+  {kw:["gomasio"],cal:580,p:18,g:18,l:50,f:13},
+];
+
+// ════════════════════════════════════════════════════════
+//  CONSTANTES & ÉTAT
+// ════════════════════════════════════════════════════════
+const KEY         = 'meal-log-pc-v1';
+const GOALS_KEY   = 'meal-goals-v1';
+const PROFILE_KEY = 'meal-profile-v1';
+const MEAL_TYPES  = ['Petit-déj','Déjeuner','Dîner','Collation'];
+const DAYS_FR     = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+const MONTHS_FR   = ['jan','fév','mar','avr','mai','jun','jul','aoû','sep','oct','nov','déc'];
+const MONTHS_LG   = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+
+// Migration : ancien format (avec emojis) → nouveau
+const TYPE_MIGRATION = {
+  '🌅 Petit-déj':'Petit-déj','☀️ Déjeuner':'Déjeuner',
+  '🌙 Dîner':'Dîner','🍎 Collation':'Collation',
+};
+
+const DEFAULT_PROFILE = {sex:'M', age:25, weight:70, height:180, activity:1.55, goal:'muscle'};
+const DEFAULT_GOALS   = {calories:2910, proteines:154, glucides:416, lipides:70, fibres:35};
+
+const DEFAULT_ENTRIES = [];
+
+let entries = [], goals = {...DEFAULT_GOALS}, profile = {...DEFAULT_PROFILE};
+let currentType = MEAL_TYPES[1], currentTab = 'journal', dateOffset = 0;
+let firstTimeProfile = false;
+let calYear = new Date().getFullYear(), calMonth = new Date().getMonth(), calSelected = null;
+let chartMain = null, chartGlobal = null, currentMetric = 'calories';
+let previewState = null;
+let previewTimer = null;
+
+// ════════════════════════════════════════════════════════
+//  NORMALISATION & RECONNAISSANCE INTELLIGENTE
+// ════════════════════════════════════════════════════════
+
+// Retire accents, casse, ponctuation parasite
+function normalize(s){
+  return String(s).toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g,'')
+    .replace(/œ/g,'oe').replace(/æ/g,'ae')
+    .replace(/['']/g," ' ")
+    .replace(/[^a-z0-9\s']/g,' ')
+    .replace(/\s+/g,' ').trim();
+}
+
+// Mots-outils français à ignorer dans la comparaison
+const STOPWORDS = new Set([
+  'de','du','des','la','le','les','un','une','d','l','a','au','aux','en',
+  'avec','sans','et','ou','pour','sur','dans','par','c','est','ce','ca','que','qui','quoi',
+  'puis','aussi','j','ai','mange','mangee','mange','manges','manger',
+  'pris','prise','prises','prendre',
+  'grammes','gramme','grams','gram','g','gr','kg','ml','cl','litre','litres','l',
+  'tranche','tranches','part','parts','morceau','morceaux','bol','bols','verre','verres',
+  'cuillere','cuilleres','cuilleree','cuillerees','cs','cc','assiette','assiettes',
+  'petit','petite','grand','grande','petits','petites','grands','grandes',
+  'environ','peu','beaucoup','tres','plus','moins','demi','demie','quart',
+  'mon','ma','mes','ton','ta','tes','son','sa','ses','aux'
+]);
+
+// Pré-calcule les versions normalisées de la DB une seule fois
+const DB_NORM = DB.map(item => ({
+  item,
+  kws: item.kw.map(kw => {
+    const norm = normalize(kw);
+    const words = norm.split(' ').filter(w => w && !STOPWORDS.has(w));
+    return {raw: kw, norm, words};
+  })
+}));
+
+// Distance de Levenshtein (limite courte pour la perf)
+function lev(a,b,max){
+  if(a===b) return 0;
+  const la=a.length, lb=b.length;
+  if(Math.abs(la-lb) > (max||99)) return 99;
+  if(!la) return lb;
+  if(!lb) return la;
+  let prev=new Array(lb+1), cur=new Array(lb+1);
+  for(let j=0;j<=lb;j++) prev[j]=j;
+  for(let i=1;i<=la;i++){
+    cur[0]=i;
+    let rowMin=i;
+    for(let j=1;j<=lb;j++){
+      const cost=a.charCodeAt(i-1)===b.charCodeAt(j-1)?0:1;
+      cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost);
+      if(cur[j]<rowMin) rowMin=cur[j];
+    }
+    if(max!=null && rowMin>max) return 99;
+    [prev,cur]=[cur,prev];
+  }
+  return prev[lb];
+}
+
+// Tolérance fuzzy selon la longueur du mot
+function maxDistFor(len){
+  if(len<=3) return 0;
+  if(len<=5) return 1;
+  if(len<=9) return 2;
+  return 3;
+}
+
+// Compare 2 mots (égal, racine commune, ou Lev <= seuil)
+function wordsMatch(a, b){
+  if(a===b) return true;
+  // Racine : un commence par l'autre (gère pluriels, "tomate"/"tomates", "poulet"/"poulets")
+  if(a.length>=4 && b.length>=4){
+    if(a.startsWith(b) && a.length-b.length<=2) return true;
+    if(b.startsWith(a) && b.length-a.length<=2) return true;
+  }
+  // Fuzzy Levenshtein
+  const md = Math.min(maxDistFor(a.length), maxDistFor(b.length));
+  if(md<=0) return false;
+  if(Math.abs(a.length-b.length)>md+1) return false;
+  return lev(a,b,md)<=md;
+}
+
+// Extrait la quantité d'une chaîne. Retourne {grams, unitCount, used: [textes consommés]}
+const NUMBER_WORDS = {
+  'un':1,'une':1,'deux':2,'trois':3,'quatre':4,'cinq':5,'six':6,'sept':7,'huit':8,'neuf':9,'dix':10,
+  'demi':0.5,'demie':0.5,'quart':0.25
+};
+
+function parseQuantity(raw){
+  const norm = normalize(raw);
+  // Cherche "Nbr [unite]"
+  // Unités poids/volume reconnues
+  const wM = norm.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|gr|gramme|grammes|ml|cl|l)\b/);
+  if(wM){
+    let v = parseFloat(wM[1].replace(',','.'));
+    const u = wM[2];
+    if(u==='kg') v*=1000;
+    else if(u==='l') v*=1000;
+    else if(u==='cl') v*=10;
+    // ml ≈ g pour produits liquides (suffisant pour cet usage)
+    return {grams:v, unitCount:null};
+  }
+  // Sinon, premier nombre = nombre d'unités
+  const cM = norm.match(/(?:^|\s)(\d+(?:[.,]\d+)?)(?:\s|$)/);
+  if(cM){
+    return {grams:null, unitCount:parseFloat(cM[1].replace(',','.'))};
+  }
+  // Nombre en lettres (un, deux, demi…)
+  for(const w of norm.split(' ')){
+    if(NUMBER_WORDS[w] != null) return {grams:null, unitCount:NUMBER_WORDS[w]};
+  }
+  return {grams:null, unitCount:null};
+}
+
+// Retire la quantité et les stopwords pour ne garder que les mots significatifs
+function cleanForMatch(raw){
+  let s = normalize(raw);
+  // Supprime les nombres avec unités
+  s = s.replace(/\d+(?:[.,]\d+)?\s*(kg|g|gr|gramme|grammes|ml|cl|l)\b/g,' ');
+  // Supprime les nombres restants
+  s = s.replace(/\d+(?:[.,]\d+)?/g,' ');
+  s = s.replace(/\s+/g,' ').trim();
+  return s.split(' ').filter(w => w && !STOPWORDS.has(w));
+}
+
+// Cherche le meilleur match dans la DB pour une chaîne déjà tokenisée
+function matchFood(rawPart){
+  const inputWords = cleanForMatch(rawPart);
+  if(!inputWords.length) return null;
+  const inputJoined = inputWords.join(' ');
+
+  let best=null, bestScore=0;
+
+  for(const entry of DB_NORM){
+    for(const kw of entry.kws){
+      if(!kw.words.length) continue;
+
+      // 1) Match substring exact (haute priorité)
+      if(inputJoined === kw.words.join(' ')){
+        const s = 5000 + kw.words.length*10;
+        if(s>bestScore){bestScore=s; best={item:entry.item, kw:kw.raw};}
+        continue;
+      }
+      // 2) Tous les mots du kw présents (en ordre quelconque, fuzzy)
+      let allMatch = true;
+      let exactCount = 0;
+      for(const kwW of kw.words){
+        let found = false;
+        for(const iw of inputWords){
+          if(iw===kwW){found=true; exactCount++; break;}
+        }
+        if(!found){
+          for(const iw of inputWords){
+            if(wordsMatch(kwW, iw)){found=true; break;}
+          }
+        }
+        if(!found){allMatch=false; break;}
+      }
+      if(allMatch){
+        const s = 1000 + kw.words.length*100 + exactCount*10 + kw.norm.length;
+        if(s>bestScore){bestScore=s; best={item:entry.item, kw:kw.raw};}
+      }
+    }
+  }
+  return best && bestScore>=1000 ? best : null;
+}
+
+// Estime nutrition d'un texte de repas complet
+// Retourne {items:[{raw, matched, qty, kw, n:{cal,p,g,l,f}}], totals, unmatchedParts}
+function estimate(text){
+  const parts = text.split(/,|\s+et\s+|\s*\+\s*|\n/).map(p=>p.trim()).filter(p=>p);
+  const items = [];
+  const unmatched = [];
+  const totals = {cal:0,p:0,g:0,l:0,f:0};
+
+  for(const part of parts){
+    const m = matchFood(part);
+    if(!m){ unmatched.push(part); items.push({raw:part, matched:false}); continue; }
+    const q = parseQuantity(part);
+    let grams;
+    let qtyDisplay;
+    if(q.grams!=null){
+      grams = q.grams;
+      qtyDisplay = Math.round(grams)+' g';
+    } else if(q.unitCount!=null && m.item.unit){
+      grams = q.unitCount * m.item.unit;
+      qtyDisplay = (q.unitCount % 1 === 0 ? q.unitCount : q.unitCount.toFixed(1)) +
+                   ' × ' + Math.round(m.item.unit)+'g';
+    } else if(q.unitCount!=null){
+      // Pas d'unité-portion connue. Heuristique :
+      //  - petit nombre (≤20) sans "g"/"ml" → c'est un nombre de portions (×100g par défaut)
+      //  - grand nombre → l'utilisateur a probablement oublié l'unité "g"
+      if(q.unitCount <= 20){
+        grams = q.unitCount * 100;
+        qtyDisplay = (q.unitCount % 1 === 0 ? q.unitCount : q.unitCount.toFixed(1)) +
+                     ' portion(s) ≈ ' + Math.round(grams)+'g';
+      } else {
+        grams = q.unitCount;
+        qtyDisplay = Math.round(grams)+' g (présumé)';
+      }
+    } else if(m.item.unit){
+      grams = m.item.unit;
+      qtyDisplay = '1 × ' + Math.round(m.item.unit)+'g';
+    } else {
+      grams = 100;
+      qtyDisplay = '100 g (défaut)';
+    }
+    const r = grams/100;
+    const n = {
+      cal: m.item.cal*r, p: m.item.p*r, g: m.item.g*r,
+      l: m.item.l*r,     f: m.item.f*r
+    };
+    totals.cal+=n.cal; totals.p+=n.p; totals.g+=n.g; totals.l+=n.l; totals.f+=n.f;
+    items.push({raw:part, matched:true, kw:m.kw, grams, qtyDisplay, n});
+  }
+
+  const matched = items.filter(i=>i.matched).length;
+  const note = items.length===0 ? null
+    : matched===0 ? 'Aliment non reconnu — estimation par défaut'
+    : matched<items.length ? matched+'/'+items.length+' ingrédients reconnus'
+    : 'Tous les ingrédients reconnus';
+
+  return {items, totals, unmatched, matchedCount:matched, totalParts:items.length, note};
+}
+
+// Renvoie l'objet nutrition stocké pour une entry, avec détail par ingrédient
+function nutritionFor(text){
+  const est = estimate(text);
+  if(est.totalParts===0 || est.matchedCount===0){
+    return {calories:350,proteines:15,glucides:40,lipides:12,fibres:3,note:est.note||'Aliment non reconnu',items:[]};
+  }
+  const items = est.items.map(it => it.matched
+    ? {
+        matched:true, kw:it.kw, qty:it.qtyDisplay,
+        cal:Math.round(it.n.cal),
+        p:+it.n.p.toFixed(1), g:+it.n.g.toFixed(1),
+        l:+it.n.l.toFixed(1), f:+it.n.f.toFixed(1)
+      }
+    : { matched:false, raw:it.raw }
+  );
+  return {
+    calories: Math.round(est.totals.cal),
+    proteines:Math.round(est.totals.p),
+    glucides: Math.round(est.totals.g),
+    lipides:  Math.round(est.totals.l),
+    fibres:   Math.round(est.totals.f),
+    note: est.note,
+    items
+  };
+}
+
+// ════════════════════════════════════════════════════════
+//  STORAGE
+// ════════════════════════════════════════════════════════
+function load(){
+  try{
+    const r = localStorage.getItem(KEY);
+    if(r){ entries = JSON.parse(r); }
+    else {
+      entries = DEFAULT_ENTRIES.map(e => ({...e, nutrition: nutritionFor(e.food)}));
+      localStorage.setItem(KEY, JSON.stringify(entries));
+    }
+  } catch(e){
+    entries = DEFAULT_ENTRIES.map(e => ({...e, nutrition: nutritionFor(e.food)}));
+  }
+  // Migration : retire emojis des anciens types
+  let migrated = false;
+  for(const e of entries){
+    if(TYPE_MIGRATION[e.type]){ e.type = TYPE_MIGRATION[e.type]; migrated = true; }
+  }
+  // Migration ponctuelle : ancien repas par défaut avec "pâtes complètes cuites" → cru
+  for(const e of entries){
+    if(e.id===1778414400001 && e.food && e.food.indexOf('pâtes complètes cuites')!==-1){
+      e.food = e.food.replace('pâtes complètes cuites','pâtes complètes');
+      migrated = true;
+    }
+  }
+  // Toujours recalculer la nutrition avec le parser courant (purge les anciennes valeurs)
+  for(const e of entries){
+    if(e.food){
+      const fresh = nutritionFor(e.food);
+      // Compare pour ne sauvegarder que si modifié
+      if(!e.nutrition || !e.nutrition.items
+         || e.nutrition.calories !== fresh.calories
+         || e.nutrition.proteines !== fresh.proteines){
+        e.nutrition = fresh;
+        migrated = true;
+      } else {
+        e.nutrition = fresh; // garantit la présence du champ items
+      }
+    }
+  }
+  if(migrated) try{ localStorage.setItem(KEY, JSON.stringify(entries)); } catch(_){}
+
+  // Profil
+  try{
+    const pp = localStorage.getItem(PROFILE_KEY);
+    if(pp){ profile = {...DEFAULT_PROFILE, ...JSON.parse(pp)}; }
+  } catch(e){}
+  // Objectifs : si on a un profil → calcul auto, sinon valeurs stockées ou défaut
+  try{
+    const g = localStorage.getItem(GOALS_KEY);
+    if(g) goals = {...DEFAULT_GOALS, ...JSON.parse(g)};
+    else goals = computeGoals(profile);
+  } catch(e){
+    goals = computeGoals(profile);
+  }
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(entries)); setStatus('ok'); }
+  catch(e){ setStatus('err'); }
+}
+function setStatus(s){
+  const el = document.getElementById('status');
+  if(!el) return;
+  const map = {
+    loading:['Chargement…','var(--muted)'],
+    ready:[entries.length ? entries.length+' repas enregistrés' : 'Aucun repas','var(--muted)'],
+    ok:['Sauvegardé','var(--ok)'],
+    err:['Erreur','var(--danger)'],
+  };
+  const [txt,col] = map[s] || map.ready;
+  el.textContent = txt; el.style.color = col;
+  if(s==='ok') setTimeout(()=>setStatus('ready'), 1800);
+}
+
+// ════════════════════════════════════════════════════════
+//  PROFIL & CALCUL DES OBJECTIFS (Mifflin-St Jeor)
+// ════════════════════════════════════════════════════════
+const GOAL_LABELS = {
+  'weight-loss':'Perte de poids',
+  'fat-loss':'Perte de gras',
+  'recomp':'Recomposition',
+  'maintain':'Maintien',
+  'muscle':'Prise de muscle',
+  'weight-gain':'Prise de poids',
+};
+
+function computeGoals(p){
+  if(!p) return {...DEFAULT_GOALS};
+  const w = +p.weight, h = +p.height, a = +p.age;
+  const act = parseFloat(p.activity) || 1.55;
+  const bmr = 10*w + 6.25*h - 5*a + (p.sex==='M' ? 5 : -161);
+  const tdee = bmr * act;
+  let kcal, protKg, fatKg;
+  switch(p.goal){
+    case 'weight-loss': kcal=tdee-500; protKg=2.0; fatKg=0.8; break;
+    case 'fat-loss':    kcal=tdee-400; protKg=2.2; fatKg=0.8; break;
+    case 'recomp':      kcal=tdee-100; protKg=2.2; fatKg=0.9; break;
+    case 'maintain':    kcal=tdee;     protKg=1.6; fatKg=1.0; break;
+    case 'muscle':      kcal=tdee+300; protKg=2.0; fatKg=0.9; break;
+    case 'weight-gain': kcal=tdee+500; protKg=1.8; fatKg=1.0; break;
+    default:            kcal=tdee;     protKg=1.6; fatKg=1.0;
+  }
+  // Minimum sécurité
+  kcal = Math.max(kcal, w * 22);
+  const prot = Math.round(w * protKg);
+  const fat  = Math.round(w * fatKg);
+  const carbCal = Math.max(0, kcal - prot*4 - fat*9);
+  const gluc = Math.round(carbCal/4);
+  const fib  = Math.round(14 * kcal / 1000);
+  return {
+    calories:  Math.round(kcal),
+    proteines: prot,
+    glucides:  gluc,
+    lipides:   fat,
+    fibres:    fib,
+    bmr:       Math.round(bmr),
+    tdee:      Math.round(tdee)
+  };
+}
+
+function openProfile(firstTime){
+  firstTimeProfile = !!firstTime;
+  document.getElementById('pSex').value      = profile.sex;
+  document.getElementById('pAge').value      = profile.age;
+  document.getElementById('pWeight').value   = profile.weight;
+  document.getElementById('pHeight').value   = profile.height;
+  document.getElementById('pActivity').value = profile.activity;
+  document.getElementById('pGoal').value     = profile.goal;
+
+  // Adapter copy & boutons selon le contexte
+  const title = document.getElementById('profileTitle');
+  const sub   = document.getElementById('profileSub');
+  const cancel= document.getElementById('profileCancelBtn');
+  const saveB = document.getElementById('profileSaveBtn');
+  if(firstTimeProfile){
+    title.textContent = 'Bienvenue !';
+    sub.textContent   = 'Avant de commencer, dis-moi qui tu es. Je calcule tes objectifs personnalisés à partir de ces infos.';
+    cancel.style.display = 'none';
+    saveB.textContent = 'Commencer';
+  } else {
+    title.textContent = 'Profil & objectifs';
+    sub.textContent   = 'Tes besoins en calories et macronutriments sont calculés à partir de ce profil (formule Mifflin-St Jeor).';
+    cancel.style.display = '';
+    saveB.textContent = 'Enregistrer';
+  }
+
+  updateProfilePreview();
+  document.getElementById('profileModal').classList.add('open');
+  ['pSex','pAge','pWeight','pHeight','pActivity','pGoal'].forEach(id=>{
+    const el = document.getElementById(id);
+    el.oninput = updateProfilePreview;
+    el.onchange = updateProfilePreview;
+  });
+}
+function closeProfile(){
+  if(firstTimeProfile) return; // bloque la fermeture tant que le profil n'est pas créé
+  document.getElementById('profileModal').classList.remove('open');
+}
+function readProfileForm(){
+  return {
+    sex:      document.getElementById('pSex').value,
+    age:      +document.getElementById('pAge').value      || DEFAULT_PROFILE.age,
+    weight:   +document.getElementById('pWeight').value   || DEFAULT_PROFILE.weight,
+    height:   +document.getElementById('pHeight').value   || DEFAULT_PROFILE.height,
+    activity: parseFloat(document.getElementById('pActivity').value) || 1.55,
+    goal:     document.getElementById('pGoal').value,
+  };
+}
+function updateProfilePreview(){
+  const p = readProfileForm();
+  const g = computeGoals(p);
+  document.getElementById('profilePreview').innerHTML =
+    '<div class="pp-title">Objectifs calculés · '+GOAL_LABELS[p.goal]+'</div>'+
+    '<div class="pp-row kcal"><span>Calories</span><strong>'+g.calories+' kcal</strong></div>'+
+    '<div class="pp-row"><span>Protéines</span><strong>'+g.proteines+' g</strong></div>'+
+    '<div class="pp-row"><span>Glucides</span><strong>'+g.glucides+' g</strong></div>'+
+    '<div class="pp-row"><span>Lipides</span><strong>'+g.lipides+' g</strong></div>'+
+    '<div class="pp-row"><span>Fibres</span><strong>'+g.fibres+' g</strong></div>'+
+    '<div class="pp-meta"><span>Métabolisme basal · Dépense totale</span><strong>'+g.bmr+' · '+g.tdee+' kcal</strong></div>';
+}
+function saveProfile(){
+  profile = readProfileForm();
+  const g = computeGoals(profile);
+  goals = {
+    calories: g.calories, proteines: g.proteines,
+    glucides: g.glucides, lipides: g.lipides, fibres: g.fibres
+  };
+  try{
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    localStorage.setItem(GOALS_KEY, JSON.stringify(goals));
+  } catch(e){}
+  firstTimeProfile = false; // profil créé, on lève le verrou
+  document.getElementById('profileModal').classList.remove('open');
+  render();
+}
+
+// ════════════════════════════════════════════════════════
+//  HELPERS UI
+// ════════════════════════════════════════════════════════
+function fmtDate(iso){
+  const d = new Date(iso);
+  return DAYS_FR[d.getDay()]+' '+d.getDate()+' '+MONTHS_FR[d.getMonth()];
+}
+function fmtTime(iso){
+  const d = new Date(iso);
+  return d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+}
+function isoDay(iso){
+  const d = new Date(iso);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function dateForOffset(off){
+  const d = new Date(); d.setDate(d.getDate()-off); d.setHours(12,0,0,0); return d;
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function badge(lbl,val,unit,color,sm){
+  return '<div class="badge'+(sm?' sm':'')+'"><span class="badge-val" style="color:'+color+'">'+Math.round(val)+unit+'</span><span class="badge-lbl">'+lbl+'</span></div>';
+}
+function goalsBar(label, actual, goal, color){
+  const pct  = Math.min(100, Math.round(actual/goal*100));
+  const over = actual > goal*1.05;
+  const col  = over ? 'var(--danger)' : actual >= goal*0.9 ? 'var(--ok)' : color;
+  const nums = over ? '+'+Math.round(actual-goal)+' au-delà / '+goal : Math.round(actual)+' / '+goal;
+  return '<div class="bar-wrap">'+
+    '<div class="bar-row"><span class="bar-name">'+label+'</span><span class="bar-nums" style="color:'+col+'">'+nums+'</span></div>'+
+    '<div class="bar-track"><div class="bar-fill" style="width:'+pct+'%;background:'+col+'"></div></div>'+
+  '</div>';
+}
+
+// ════════════════════════════════════════════════════════
+//  PREVIEW
+// ════════════════════════════════════════════════════════
+function renderPreview(text){
+  if(!text || !text.trim()){
+    const c = document.getElementById('preview');
+    if(c){ c.innerHTML = ''; previewState = null; updateAddBtn(); }
+    return;
+  }
+  const est = estimate(text);
+  previewState = est;
+
+  if(est.totalParts===0){
+    document.getElementById('preview').innerHTML = '';
+    updateAddBtn(); return;
+  }
+
+  const itemsHtml = est.items.map(it => {
+    if(!it.matched){
+      return '<div class="preview-item unmatched">'+
+        '<div class="preview-ico warn">!</div>'+
+        '<div class="preview-info">'+
+          '<div class="preview-name">'+esc(it.raw)+'</div>'+
+          '<div class="preview-macros">Non reconnu — sera ignoré</div>'+
+        '</div>'+
+      '</div>';
+    }
+    return '<div class="preview-item">'+
+      '<div class="preview-ico"></div>'+
+      '<div class="preview-info">'+
+        '<div class="preview-name"><span class="matched">'+esc(it.kw)+'</span> · <span class="qty">'+esc(it.qtyDisplay)+'</span></div>'+
+        '<div class="preview-macros">'+
+          '<span style="color:var(--prot)">P '+it.n.p.toFixed(1)+'g</span>'+
+          '<span style="color:var(--gluc)">G '+it.n.g.toFixed(1)+'g</span>'+
+          '<span style="color:var(--lip)">L '+it.n.l.toFixed(1)+'g</span>'+
+          (it.n.f>0?'<span style="color:var(--fib)">F '+it.n.f.toFixed(1)+'g</span>':'')+
+        '</div>'+
+      '</div>'+
+      '<div class="preview-kcal">'+Math.round(it.n.cal)+' kcal</div>'+
+    '</div>';
+  }).join('');
+
+  const warn = est.unmatched.length
+    ? '<div class="preview-warn">'+est.unmatched.length+' élément(s) non reconnu(s). Vérifie l\'orthographe ou précise (ex : "100g de poulet").</div>'
+    : '';
+
+  const html =
+    '<div class="preview-header">'+
+      '<div class="preview-title">Aperçu — '+est.matchedCount+'/'+est.totalParts+' aliments reconnus</div>'+
+      '<div class="preview-tot"><strong>'+Math.round(est.totals.cal)+' kcal</strong></div>'+
+    '</div>'+
+    '<div class="preview-body">'+itemsHtml+warn+'</div>';
+
+  document.getElementById('preview').innerHTML = html;
+  updateAddBtn();
+}
+
+function updateAddBtn(){
+  const b = document.getElementById('addBtn');
+  const inp = document.getElementById('foodInput');
+  if(!b || !inp) return;
+  const hasText = inp.value.trim().length > 0;
+  b.disabled = !hasText;
+}
+
+// ════════════════════════════════════════════════════════
+//  ENTRY CARD
+// ════════════════════════════════════════════════════════
+function entryHTML(e){
+  // Détail par ingrédient
+  const items = e.nutrition && e.nutrition.items ? e.nutrition.items : [];
+  const breakdown = items.length
+    ? '<div class="ib-list">'+
+        items.map(it => it.matched===false
+          ? '<div class="ib-row ib-unmatched"><span class="ib-name">'+esc(it.raw||'')+'</span><span class="ib-warn">non reconnu</span></div>'
+          : '<div class="ib-row">'+
+              '<div class="ib-info">'+
+                '<div class="ib-name">'+esc(it.kw)+'</div>'+
+                '<div class="ib-qty">'+esc(it.qty)+'</div>'+
+              '</div>'+
+              '<div class="ib-macros">'+
+                '<span style="color:var(--prot)">P '+it.p+'</span>'+
+                '<span style="color:var(--gluc)">G '+it.g+'</span>'+
+                '<span style="color:var(--lip)">L '+it.l+'</span>'+
+                (it.f>0?'<span style="color:var(--fib)">F '+it.f+'</span>':'')+
+              '</div>'+
+              '<div class="ib-kcal">'+it.cal+'<span>kcal</span></div>'+
+            '</div>'
+        ).join('')+
+      '</div>'
+    : '';
+  const np = e.nutrition ? (
+    '<div class="nutri-panel" id="np-'+e.id+'">'+
+      '<div class="nutri-inner">'+
+        breakdown+
+        '<div class="ib-total-label">Total du repas</div>'+
+        '<div class="badges">'+
+          badge('calories',e.nutrition.calories,' kcal','var(--kcal)')+
+          badge('protéines',e.nutrition.proteines,'g','var(--prot)')+
+          badge('glucides',e.nutrition.glucides,'g','var(--gluc)')+
+          badge('lipides',e.nutrition.lipides,'g','var(--lip)')+
+          badge('fibres',e.nutrition.fibres,'g','var(--fib)')+
+        '</div>'+
+        (e.nutrition.note?'<p class="nutri-note">'+esc(e.nutrition.note)+'</p>':'')+
+      '</div>'+
+    '</div>'
+  ) : '';
+  return '<div class="entry">'+
+    '<div class="entry-top">'+
+      '<div class="entry-info">'+
+        '<div class="entry-meta">'+
+          '<span class="tag">'+e.type+'</span>'+
+          '<span class="etime">'+fmtTime(e.timestamp)+'</span>'+
+          (e.nutrition?'<button class="kcal-btn" id="kb-'+e.id+'" onclick="toggleNutri('+e.id+')">'+e.nutrition.calories+' kcal ▾</button>':'')+
+        '</div>'+
+        '<p class="food-text">'+esc(e.food)+'</p>'+
+      '</div>'+
+      '<button class="del-btn" onclick="delEntry('+e.id+')" title="Supprimer">×</button>'+
+    '</div>'+np+'</div>';
+}
+function toggleNutri(id){
+  const p = document.getElementById('np-'+id);
+  const b = document.getElementById('kb-'+id);
+  if(!p) return;
+  p.classList.toggle('open');
+  if(b) b.innerHTML = b.innerHTML.replace(/▾|▴/, p.classList.contains('open')?'▴':'▾');
+}
+
+// ════════════════════════════════════════════════════════
+//  ACTIONS
+// ════════════════════════════════════════════════════════
+function addEntry(){
+  const inp = document.getElementById('foodInput');
+  if(!inp) return;
+  const food = inp.value.trim(); if(!food) return;
+  const d = dateForOffset(dateOffset);
+  entries.unshift({id:Date.now(), timestamp:d.toISOString(), type:currentType, food, nutrition:nutritionFor(food)});
+  inp.value = '';
+  previewState = null;
+  save(); render();
+  setTimeout(()=>{ const i=document.getElementById('foodInput'); if(i) i.focus(); },50);
+}
+function delEntry(id){
+  if(!confirm('Supprimer ce repas ?')) return;
+  entries = entries.filter(e=>e.id!==id);
+  save(); render();
+}
+function clearAll(){
+  if(!confirm('Effacer tout le journal ?')) return;
+  entries = []; save(); render();
+}
+function setOff(v){ dateOffset=v; render(); }
+function selType(t){ currentType=t; render(); }
+function navCal(y,m){ calYear=y; calMonth=m; calSelected=null; render(); }
+function selDay(d){ calSelected = calSelected===d ? null : d; render(); }
+function setMetric(m){ currentMetric=m; render(); }
+
+// ════════════════════════════════════════════════════════
+//  RENDER: JOURNAL
+// ════════════════════════════════════════════════════════
+function renderJournal(){
+  const td = dateForOffset(dateOffset);
+  const tk = isoDay(td.toISOString());
+  const isToday = dateOffset===0;
+  const te = entries.filter(e=>isoDay(e.timestamp)===tk);
+  const tn = te.filter(e=>e.nutrition);
+  const tot = tn.reduce((a,e)=>({
+    cal:a.cal+e.nutrition.calories, p:a.p+e.nutrition.proteines,
+    g:a.g+e.nutrition.glucides,     l:a.l+e.nutrition.lipides, f:a.f+e.nutrition.fibres
+  }), {cal:0,p:0,g:0,l:0,f:0});
+
+  const bars = '<div class="card">'+
+    '<div class="card-row">'+
+      '<p class="label">Objectifs '+(isToday?"aujourd'hui":"hier")+'</p>'+
+      '<button class="btn" onclick="openProfile()">Profil &amp; objectifs</button>'+
+    '</div>'+
+    goalsBar('Calories (kcal)', tot.cal, goals.calories, 'var(--kcal)')+
+    goalsBar('Protéines (g)',   tot.p,   goals.proteines,'var(--prot)')+
+    goalsBar('Glucides (g)',    tot.g,   goals.glucides,  'var(--gluc)')+
+    goalsBar('Lipides (g)',     tot.l,   goals.lipides,   'var(--lip)')+
+    goalsBar('Fibres (g)',      tot.f,   goals.fibres,    'var(--fib)')+
+  '</div>';
+
+  const dateBtns = [{l:"Aujourd'hui",v:0},{l:'Hier',v:1}]
+    .map(({l,v})=>'<button class="chip'+(dateOffset===v?' active':'')+'" onclick="setOff('+v+')">'+l+'</button>').join('');
+  const typeBtns = MEAL_TYPES
+    .map(t=>'<button class="chip'+(currentType===t?' active':'')+'" onclick="selType(\''+t+'\')">'+t+'</button>').join('');
+
+  const inputCard = '<div class="card">'+
+    '<div class="input-controls">'+dateBtns+'</div>'+
+    '<div class="input-controls">'+typeBtns+'</div>'+
+    '<div class="input-row">'+
+      '<input class="food-input" id="foodInput" placeholder="'+(isToday?"Ce que tu manges aujourd'hui…":"Ce que tu as mangé hier…")+' ex: 330g poulet, 100g riz">'+
+      '<button class="add-btn" id="addBtn" onclick="addEntry()" disabled title="Ajouter au journal">+</button>'+
+    '</div>'+
+    '<div id="preview" class="preview-container"></div>'+
+    '<p class="hint">+440 aliments reconnus · Sépare par <kbd>,</kbd> ou <kbd>et</kbd> · Indique grammes/unités · Insensible aux accents &amp; fautes</p>'+
+  '</div>';
+
+  const list = te.length===0
+    ? '<div class="empty"><p>Aucun repas '+(isToday?"aujourd'hui":"hier")+'.</p></div>'
+    : '<div class="day-group"><div class="day-header"><div class="day-label">'+fmtDate(td.toISOString())+'</div></div>'+te.map(entryHTML).join('')+'</div>';
+
+  return bars + inputCard + list + (entries.length?'<button class="clear-btn" onclick="clearAll()">Tout effacer</button>':'');
+}
+
+// ════════════════════════════════════════════════════════
+//  RENDER: HISTORIQUE
+// ════════════════════════════════════════════════════════
+function renderHistorique(){
+  const todayISO = isoDay(new Date().toISOString());
+  const dayMap = {};
+  for(const e of entries){
+    const d = isoDay(e.timestamp);
+    if(!dayMap[d]) dayMap[d]=[];
+    dayMap[d].push(e);
+  }
+  const first = new Date(calYear, calMonth, 1);
+  const last  = new Date(calYear, calMonth+1, 0);
+  const startDow = (first.getDay()+6)%7;
+  const cells = Math.ceil((startDow+last.getDate())/7)*7;
+
+  const dows = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+  let grid = dows.map(d=>'<div class="cal-dow">'+d+'</div>').join('');
+
+  for(let i=0;i<cells;i++){
+    const n = i-startDow+1;
+    if(n<1||n>last.getDate()){ grid+='<div class="cal-day other-month"></div>'; continue; }
+    const iso = calYear+'-'+String(calMonth+1).padStart(2,'0')+'-'+String(n).padStart(2,'0');
+    const has = !!dayMap[iso];
+    const isTd = iso===todayISO, isSel = calSelected===iso;
+    let cls = 'cal-day'+(has?' has-meals':'')+(isTd?' today-marker':'')+(isSel?' selected':'');
+    const click = has ? 'onclick="selDay(\''+iso+'\')"' : '';
+    const dot = has ? '<div class="cal-dot"></div>' : '';
+    grid += '<div class="'+cls+'" '+click+'>'+n+dot+'</div>';
+  }
+
+  const prevY=calMonth===0?calYear-1:calYear, prevM=calMonth===0?11:calMonth-1;
+  const nextY=calMonth===11?calYear+1:calYear, nextM=calMonth===11?0:calMonth+1;
+
+  const cal = '<div class="card">'+
+    '<div class="cal-nav">'+
+      '<button class="cal-nav-btn" onclick="navCal('+prevY+','+prevM+')">←</button>'+
+      '<h3>'+MONTHS_LG[calMonth]+' '+calYear+'</h3>'+
+      '<button class="cal-nav-btn" onclick="navCal('+nextY+','+nextM+')">→</button>'+
+    '</div>'+
+    '<div class="cal-grid">'+grid+'</div>'+
+  '</div>';
+
+  let detail = '';
+  if(calSelected && dayMap[calSelected]){
+    const de = dayMap[calSelected];
+    const dn = de.filter(e=>e.nutrition);
+    const tot = dn.reduce((a,e)=>({
+      cal:a.cal+e.nutrition.calories, p:a.p+e.nutrition.proteines,
+      g:a.g+e.nutrition.glucides,     l:a.l+e.nutrition.lipides
+    }), {cal:0,p:0,g:0,l:0});
+    const dt = new Date(calSelected+'T12:00:00');
+    const lbl = DAYS_FR[dt.getDay()]+' '+dt.getDate()+' '+MONTHS_FR[dt.getMonth()];
+    detail = '<div class="day-group">'+
+      '<div class="day-header">'+
+        '<div class="day-label">'+lbl+'</div>'+
+        (dn.length?'<div class="badges">'+
+          badge('kcal',tot.cal,'','var(--kcal)',true)+
+          badge('prot',tot.p,'g','var(--prot)',true)+
+          badge('gluc',tot.g,'g','var(--gluc)',true)+
+          badge('lip',tot.l,'g','var(--lip)',true)+
+        '</div>':'')+
+      '</div>'+
+      de.map(entryHTML).join('')+
+    '</div>';
+  }
+
+  return cal + detail + (entries.length?'<button class="clear-btn" onclick="clearAll()">Tout effacer</button>':'');
+}
+
+// ════════════════════════════════════════════════════════
+//  RENDER: COURBES
+// ════════════════════════════════════════════════════════
+const METRICS = [
+  {key:'calories', label:'Calories',  color:'#c97a25', unit:'kcal'},
+  {key:'proteines',label:'Protéines', color:'#3d7a5a', unit:'g'},
+  {key:'glucides', label:'Glucides',  color:'#2c4870', unit:'g'},
+  {key:'lipides',  label:'Lipides',   color:'#b53224', unit:'g'},
+  {key:'fibres',   label:'Fibres',    color:'#7a5298', unit:'g'},
+];
+
+function buildDayData(){
+  const byDay = {};
+  for(const e of entries){
+    if(!e.nutrition) continue;
+    const d = isoDay(e.timestamp);
+    if(!byDay[d]) byDay[d]={calories:0,proteines:0,glucides:0,lipides:0,fibres:0};
+    byDay[d].calories  += e.nutrition.calories;
+    byDay[d].proteines += e.nutrition.proteines;
+    byDay[d].glucides  += e.nutrition.glucides;
+    byDay[d].lipides   += e.nutrition.lipides;
+    byDay[d].fibres    += e.nutrition.fibres;
+  }
+  return byDay;
+}
+
+function renderCourbes(){
+  const byDay = buildDayData();
+  const days  = Object.keys(byDay).sort();
+  if(days.length<2) return '<div class="empty"><p>Les courbes apparaîtront après 2 jours de données.</p></div>';
+
+  const metBtns = METRICS.map(m=>'<button class="chip" onclick="setMetric(\''+m.key+'\')" style="'+
+    (currentMetric===m.key?'border-color:'+m.color+';color:'+m.color+';background:rgba(255,255,255,.03)':'')+
+  '">'+m.label+'</button>').join('');
+
+  return '<div class="metric-btns">'+metBtns+'</div>'+
+    '<div class="card"><div class="label" style="margin-bottom:14px;">'+METRICS.find(m=>m.key===currentMetric).label+' par jour</div><div class="chart-wrap"><canvas id="chartMain"></canvas></div></div>'+
+    '<div class="card"><div class="label" style="margin-bottom:14px;">Toutes les macros (g/jour)</div><div class="chart-wrap"><canvas id="chartGlobal"></canvas></div></div>';
+}
+
+function drawCharts(){
+  const byDay = buildDayData();
+  const days  = Object.keys(byDay).sort();
+  if(days.length<2) return;
+  const labels = days.map(d=>{ const dt=new Date(d+'T12:00:00'); return dt.getDate()+' '+MONTHS_FR[dt.getMonth()]; });
+  const cur    = METRICS.find(m=>m.key===currentMetric);
+  const baseCfg = {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{tooltip:{backgroundColor:'#fbf5e3',borderColor:'#cdbb8f',borderWidth:1,titleColor:'#2c241a',bodyColor:'#2c241a',padding:10,titleFont:{family:'Caveat,cursive',size:15,weight:600},bodyFont:{family:'JetBrains Mono,monospace',size:12}}},
+    scales:{
+      x:{ticks:{color:'#8a7c66',font:{family:'Caveat,cursive',size:13}},grid:{color:'rgba(80,60,30,.08)'},border:{color:'rgba(80,60,30,.2)'}},
+      y:{ticks:{color:'#8a7c66',font:{family:'JetBrains Mono,monospace',size:10}},grid:{color:'rgba(80,60,30,.08)'},border:{color:'rgba(80,60,30,.2)'},beginAtZero:true},
+    }
+  };
+
+  const c1 = document.getElementById('chartMain');
+  if(c1){
+    if(chartMain){ chartMain.destroy(); chartMain=null; }
+    chartMain = new Chart(c1, {type:'line', data:{
+      labels,
+      datasets:[{label:cur.label, data:days.map(d=>byDay[d][currentMetric]),
+        borderColor:cur.color, backgroundColor:cur.color+'22', borderWidth:2.5,
+        pointRadius:4, pointBackgroundColor:cur.color, tension:0.35, fill:true}]
+    }, options:{...baseCfg, plugins:{...baseCfg.plugins,
+      legend:{display:false},
+      tooltip:{...baseCfg.plugins.tooltip, bodyColor:cur.color, callbacks:{label:c=>c.parsed.y+' '+cur.unit}}
+    }}});
+  }
+  const c2 = document.getElementById('chartGlobal');
+  if(c2){
+    if(chartGlobal){ chartGlobal.destroy(); chartGlobal=null; }
+    chartGlobal = new Chart(c2, {type:'line', data:{
+      labels,
+      datasets: METRICS.filter(m=>m.key!=='calories').map(m=>({
+        label:m.label, data:days.map(d=>byDay[d][m.key]),
+        borderColor:m.color, borderWidth:1.8, pointRadius:2,
+        pointBackgroundColor:m.color, tension:0.35, fill:false
+      }))
+    }, options:{...baseCfg, plugins:{...baseCfg.plugins,
+      legend:{labels:{color:'#5a4c38',font:{family:'Caveat,cursive',size:15},boxWidth:14,boxHeight:8,padding:14}}
+    }}});
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  NAVIGATION & RENDER
+// ════════════════════════════════════════════════════════
+function switchTab(t){
+  if(t===currentTab) return;
+  const p = document.getElementById('page');
+  p.classList.add('fading');
+  setTimeout(()=>{
+    currentTab = t;
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===t));
+    render();
+    p.classList.remove('fading');
+  }, 180);
+}
+
+function attachInputListeners(){
+  const inp = document.getElementById('foodInput');
+  if(!inp) return;
+  inp.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); addEntry(); }});
+  inp.addEventListener('input', ()=>{
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(()=>renderPreview(inp.value), 180);
+    updateAddBtn();
+  });
+  setTimeout(()=>inp.focus(),50);
+}
+
+function render(){
+  const p = document.getElementById('page');
+  if      (currentTab==='journal')    p.innerHTML = renderJournal();
+  else if (currentTab==='historique') p.innerHTML = renderHistorique();
+  else if (currentTab==='courbes')    p.innerHTML = renderCourbes();
+  setStatus('ready');
+  if(currentTab==='journal') attachInputListeners();
+  if(currentTab==='courbes') setTimeout(drawCharts, 60);
+}
+
+// ════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════
+document.getElementById('tabs').addEventListener('click', e=>{
+  if(e.target.classList.contains('tab-btn')) switchTab(e.target.dataset.tab);
+});
+document.getElementById('profileModal').addEventListener('click', function(e){
+  if(e.target===this) closeProfile();
+});
+
+load();
+render();
+
+// Première utilisation : déclenche la création du profil
+try{
+  if(!localStorage.getItem(PROFILE_KEY)) openProfile(true);
+} catch(e){}
+</script>
+</body>
+</html>
